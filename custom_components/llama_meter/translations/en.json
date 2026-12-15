@@ -1,0 +1,48 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Llama Meter",
+        "description": "Configure the connection to the llama-tokmeter metrics server (/metrics endpoint).",
+        "data": {
+          "host": "Host (IP address or name)",
+          "port": "Port",
+          "scan_interval": "Polling interval (seconds)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Unable to reach the /metrics endpoint. Check the host and port of the llama-tokmeter server."
+    },
+    "abort": {
+      "already_configured": "This server (host:port) is already configured."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "money_saved": {
+        "name": "Money saved (local LLM)"
+      },
+      "all_tokens": {
+        "name": "LLM tokens (total)"
+      },
+      "input_tokens": {
+        "name": "LLM tokens (input)"
+      },
+      "output_tokens": {
+        "name": "LLM tokens (output)"
+      },
+      "payback_24h": {
+        "name": "GPU payback (24 h)"
+      },
+      "payback_7d": {
+        "name": "GPU payback (7 d)"
+      }
+    },
+    "binary_sensor": {
+      "tokmeter_up": {
+        "name": "Tokmeter online"
+      }
+    }
+  }
+}

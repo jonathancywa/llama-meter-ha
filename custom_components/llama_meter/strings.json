@@ -1,0 +1,48 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Llama Meter",
+        "description": "Configurez la connexion au serveur de métriques llama-tokmeter (endpoint /metrics).",
+        "data": {
+          "host": "Hôte (adresse IP ou nom)",
+          "port": "Port",
+          "scan_interval": "Intervalle d'interrogation (secondes)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Impossible de joindre le endpoint /metrics. Vérifiez l'hôte et le port du serveur llama-tokmeter."
+    },
+    "abort": {
+      "already_configured": "Ce serveur (hôte : port) est déjà configuré."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "money_saved": {
+        "name": "Argent économisé (LLM local)"
+      },
+      "all_tokens": {
+        "name": "Jetons LLM (total)"
+      },
+      "input_tokens": {
+        "name": "Jetons LLM (input)"
+      },
+      "output_tokens": {
+        "name": "Jetons LLM (output)"
+      },
+      "payback_24h": {
+        "name": "Rentabilité GPU (24 h)"
+      },
+      "payback_7d": {
+        "name": "Rentabilité GPU (7 j)"
+      }
+    },
+    "binary_sensor": {
+      "tokmeter_up": {
+        "name": "Tokmeter en ligne"
+      }
+    }
+  }
+}
