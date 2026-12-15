@@ -1,89 +1,94 @@
-# Llama Meter — Intégration Home Assistant
+# Llama Meter — Home Assistant Integration
 
-Suivez vos économies et votre consommation de jetons générées par votre LLM
-local (llama.cpp) grâce à **llama-tokmeter**, le serveur de métriques
-Prometheus/OpenMetrics.
+Track the money you save and the tokens consumed by your local LLM
+(llama.cpp) thanks to **llama-tokmeter**, the Prometheus/OpenMetrics
+metrics server.
 
-## Présentation
+## Overview
 
-Cette intégration interroge périodiquement le endpoint de métriques
-`http://localhost:9101/metrics` (format texte OpenMetrics) et expose les
-valeurs dans Home Assistant :
+This integration periodically polls the metrics endpoint
+`http://localhost:9101/metrics` (OpenMetrics text format) and exposes the
+values in Home Assistant:
 
-- **Argent économisé (LLM local)** : les euros économisés grâce au LLM local
-  par rapport à une API cloud équivalente.
-- **Jetons LLM (total / input / output)** : compteurs permanents de jetons
-  traités.
-- **Rentabilité GPU (24 h / 7 j)** : délai de retour sur investissement
-  (payback) du GPU, en jours.
-- **Tokmeter en ligne** : capteur binaire indiquant si le tokmeter répond.
+- **Money saved (local LLM)**: the euros saved by using the local LLM
+  compared to an equivalent cloud API.
+- **LLM tokens (total / input / output)**: permanent counters of the tokens
+  processed.
+- **GPU payback (24 h / 7 d)**: return-on-investment (payback) period of the
+  GPU, in days.
+- **Tokmeter online**: binary sensor indicating whether the tokmeter answers.
 
-Aucune dépendance externe : uniquement la bibliothèque standard Python et
-les utilitaires Home Assistant.
+No external dependency: Python standard library and Home Assistant
+utilities only.
 
-## Prérequis
+## Prerequisites
 
-- Un serveur **`meter.py` v4** (llama-tokmeter) joignable sur
-  **`localhost:9101`**, avec le endpoint `/metrics` au format OpenMetrics.
-- Les métriques `input_tokens_permanent_total`, `output_tokens_permanent_total`,
-  `gpu_payback_days_24h` et `gpu_payback_days_7d` n'existent que depuis la
-  **v4** côté serveur. L'intégration fonctionne aussi avec une version
-  antérieure : ces capteurs restent simplement « indisponibles » (None),
-  sans erreur.
-- Home Assistant **2025.1.0** ou supérieur.
+- A **`meter.py` v4** server (llama-tokmeter) reachable on
+  **`localhost:9101`**, with the `/metrics` endpoint in OpenMetrics
+  format.
+- The `input_tokens_permanent_total`, `output_tokens_permanent_total`,
+  `gpu_payback_days_24h` and `gpu_payback_days_7d` metrics only exist since
+  **v4** on the server side. The integration also works with an earlier
+  version: those sensors simply stay "unavailable" (None), without any
+  error.
+- Home Assistant **2025.1.0** or later.
 
-## Installation via HACS (recommandé)
+## Installation via HACS (recommended)
 
-1. Ouvrez **HACS** dans Home Assistant.
-2. Menu ⋮ → **Dépôts** (Repositories).
-3. Ajoutez un **dépôt personnalisé** :
-   - URL : `http://gitea.local:3000/user/llama-meter-ha.git`
-   - Catégorie : **Integration**
-4. Cliquez sur **Rechercher**, puis trouvez **Llama Meter** et téléchargez-le.
-5. **Redémarrez Home Assistant.**
-6. Allez dans **Paramètres → Appareils et services → Ajouter une intégration**,
-   recherchez **Llama Meter** et renseignez :
-   - Hôte : `localhost` (par défaut)
-   - Port : `9101` (par défaut)
-   - Intervalle d'interrogation : `60` s (par défaut)
+1. Open **HACS** in Home Assistant.
+2. ⋮ menu → **Repositories**.
+3. Add a **custom repository**:
+   - URL: `http://gitea.local:3000/user/llama-meter-ha.git`
+   - Category: **Integration**
+4. Click **Discover**, then find **Llama Meter** and download it.
+5. **Restart Home Assistant.**
+6. Go to **Settings → Devices & services → Add integration**, search for
+   **Llama Meter** and fill in:
+   - Host: `localhost` (default)
+   - Port: `9101` (default)
+   - Polling interval: `60` s (default)
 
-   L'intégration teste la connexion (`GET /metrics`) avant d'accepter la
-   configuration.
+   The integration tests the connection (`GET /metrics`) before accepting
+   the configuration.
 
-## Installation manuelle (secours)
+## Manual installation (fallback)
 
-Si HACS n'est pas disponible :
+If HACS is not available:
 
-1. Copiez le dossier `custom_components/llama_meter` de ce dépôt vers
-   `/config/custom_components/llama_meter` sur votre serveur Home Assistant.
-2. **Redémarrez Home Assistant.**
-3. Ajoutez l'intégration via **Paramètres → Appareils et services →
-   Ajouter une intégration → Llama Meter**.
+1. Copy the `custom_components/llama_meter` folder from this repository to
+   `/config/custom_components/llama_meter` on your Home Assistant server.
+2. **Restart Home Assistant.**
+3. Add the integration via **Settings → Devices & services →
+   Add integration → Llama Meter**.
 
-## Entités exposées
+## Exposed entities
 
-Un seul appareil « **Llama Meter** » (fabricant « Llama Meter ») regroupe :
+A single "**Llama Meter**" device (manufacturer "Llama Meter") groups:
 
-| Entité | Métrique | Unité | Classe | Notes |
+| Entity | Metric | Unit | State class | Notes |
 |---|---|---|---|---|
-| Argent économisé (LLM local) | `llamacpp:money_saved_eur_total` | € | total_increasing | 3 décimales |
+| Argent économisé (LLM local) | `llamacpp:money_saved_eur_total` | € | total_increasing | 3 decimal places |
 | Jetons LLM (total) | `llamacpp:all_tokens_permanent_total` | — | total_increasing | |
-| Jetons LLM (input) | `llamacpp:input_tokens_permanent_total` | — | total_increasing | v4 serveur requise |
-| Jetons LLM (output) | `llamacpp:output_tokens_permanent_total` | — | total_increasing | v4 serveur requise |
-| Rentabilité GPU (24 h) | `llamacpp:gpu_payback_days_24h` | j | measurement | `-1` → indisponible |
-| Rentabilité GPU (7 j) | `llamacpp:gpu_payback_days_7d` | j | measurement | `-1` → indisponible |
-| Tokmeter en ligne (capteur binaire) | `llamacpp:tokmeter_up` | — | connectivity | `on` si valeur = 1 |
+| Jetons LLM (input) | `llamacpp:input_tokens_permanent_total` | — | total_increasing | server v4 required |
+| Jetons LLM (output) | `llamacpp:output_tokens_permanent_total` | — | total_increasing | server v4 required |
+| Rentabilité GPU (24 h) | `llamacpp:gpu_payback_days_24h` | days | measurement | `-1` → unavailable |
+| Rentabilité GPU (7 j) | `llamacpp:gpu_payback_days_7d` | days | measurement | `-1` → unavailable |
+| Tokmeter en ligne (binary sensor) | `llamacpp:tokmeter_up` | — | connectivity | `on` if value = 1 |
 
-Une métrique absente du endpoint rend l'entité **indisponible** (None),
-jamais d'erreur.
+Entity display names come from the integration's translations and stay in
+French in the table above (they are defined in
+`custom_components/llama_meter/translations/`).
 
-## Migration depuis les anciens sensors `rest:`
+A metric missing from the endpoint makes the entity **unavailable** (None),
+never an error.
 
-Si vous suiviez déjà le endpoint avec des capteurs `rest:` dans
-`configuration.yaml`, supprimez le bloc suivant (puis redémarrez HA) :
+## Migration from the old `rest:` sensors
+
+If you were already tracking the endpoint with `rest:` sensors in
+`configuration.yaml`, remove the following block (then restart HA):
 
 ```yaml
-# ===== À SUPPRIMER : anciens sensors rest: llama-tokmeter =====
+# ===== TO REMOVE: old llama-tokmeter rest: sensors =====
 sensor:
   - platform: rest
     name: "Llama Meter"
@@ -94,24 +99,24 @@ sensor:
       ...
 ```
 
-L'intégration HACS prend le relais avec les mêmes données, sans
-configuration YAML.
+The HACS integration takes over with the same data, without any YAML
+configuration.
 
-## Dépannage
+## Troubleshooting
 
-- **« Rentabilité GPU (24 h / 7 j) » indisponible** : la valeur `-1` renvoyée
-  par le tokmeter signifie « **pas encore rentable** » (le payback n'est pas
-  encore atteint). L'intégration traduit volontairement `-1` en entité
-  **indisponible** : c'est normal, pas un bug.
-- **Capteurs input/output absents** : votre serveur `meter.py` n'est pas
-  encore en v4 ; mettez-le à jour pour les voir apparaître.
-- **Vérifier le endpoint** :
+- **"Rentabilité GPU (24 h / 7 j)" unavailable**: the `-1` value returned by
+  the tokmeter means "**not yet profitable**" (the payback has not been
+  reached yet). The integration deliberately translates `-1` into an
+  **unavailable** entity: this is normal, not a bug.
+- **Input/output sensors missing**: your `meter.py` server is not yet on v4;
+  update it to make them appear.
+- **Check the endpoint**:
   ```bash
   curl http://localhost:9101/metrics | grep '^llamacpp:'
   ```
-- **Journaux** : Paramètres → Journal, ou activez le niveau `debug` pour le
-  loader `custom_components.llama_meter`.
+- **Logs**: Settings → Logs, or enable the `debug` level for the
+  `custom_components.llama_meter` loader.
 
-## Licence
+## License
 
 MIT
