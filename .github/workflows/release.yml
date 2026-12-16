@@ -14,19 +14,46 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # full history + tags, needed for the changelog
 
       - name: Zip the integration
         run: |
           cd custom_components
           zip -r "../llama_meter-${{ github.ref_name }}.zip" llama_meter
 
+      - name: Build release notes
+        run: |
+          {
+            echo "## Changes"
+            echo
+            # Summary written in the annotated tag message (if any).
+            TAG_MSG=$(git tag -l --format='%(contents)' "${GITHUB_REF_NAME}" | sed '/^$/d')
+            if [ -n "$TAG_MSG" ]; then
+              printf '%s\n\n' "$TAG_MSG"
+            fi
+            # Commits since the previous tag.
+            PREV=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)
+            if [ -n "$PREV" ]; then
+              RANGE="${PREV}..${GITHUB_REF_NAME}"
+            else
+              RANGE="${GITHUB_REF_NAME}"
+            fi
+            echo "### Commits"
+            echo
+            git log --no-merges --pretty=format='- %s (%h)' "$RANGE"
+            echo
+          } > release_notes.md
+          echo "--- release notes ---"
+          cat release_notes.md
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
           name: ${{ github.ref_name }}
-          generate_release_notes: true
           # Tags like v1.1.0-pre or v1.1.0-rc1 become pre-releases;
           # plain v1.1.0 becomes a full release.
           prerelease: ${{ contains(github.ref_name, '-') }}
+          body_path: release_notes.md
           files: llama_meter-${{ github.ref_name }}.zip
