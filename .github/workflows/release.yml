@@ -24,24 +24,34 @@ jobs:
 
       - name: Build release notes
         run: |
+          TAG="${GITHUB_REF_NAME}"
           {
             echo "## Changes"
             echo
             # Summary written in the annotated tag message (if any).
-            TAG_MSG=$(git tag -l --format='%(contents)' "${GITHUB_REF_NAME}" | sed '/^$/d')
+            TAG_MSG=$(git for-each-ref "refs/tags/${TAG}" --format='%(contents)' | sed '/^$/d' || true)
             if [ -n "$TAG_MSG" ]; then
               printf '%s\n\n' "$TAG_MSG"
             fi
-            # Commits since the previous tag.
-            PREV=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)
-            if [ -n "$PREV" ]; then
-              RANGE="${PREV}..${GITHUB_REF_NAME}"
+            # Changelog base:
+            # - stable tag (no dash): the last STABLE tag, so a full release
+            #   aggregates everything since the previous full release
+            #   (pre-releases in between are skipped).
+            # - pre-release tag: the last tag of any kind.
+            if [[ "$TAG" == *-* ]]; then
+              PREV=$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || true)
             else
-              RANGE="${GITHUB_REF_NAME}"
+              PREV=$(git describe --tags --abbrev=0 --exclude='*-*' "${TAG}^" 2>/dev/null || true)
             fi
-            echo "### Commits"
+            if [ -n "$PREV" ]; then
+              RANGE="${PREV}..${TAG}"
+              echo "### Commits since ${PREV}"
+            else
+              RANGE="${TAG}"
+              echo "### Commits"
+            fi
             echo
-            git log --no-merges --pretty=format='- %s (%h)' "$RANGE"
+            git log --no-merges --pretty=format:'- %s (%h)' "$RANGE"
             echo
           } > release_notes.md
           echo "--- release notes ---"
