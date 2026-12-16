@@ -33,12 +33,12 @@ utilities only.
   error.
 - Home Assistant **2025.1.0** or later.
 
-## Installation via HACS (recommended)
+## Installation via Home Assistant Marketplace (formerly HACS, built-in since HA 2026.11) (recommended)
 
-1. Open **HACS** in Home Assistant.
-2. ⋮ menu → **Repositories**.
+1. Open **Settings → Marketplace** in Home Assistant.
+2. Go to **Custom repositories** (⋮ menu → **Repositories** in older UIs).
 3. Add a **custom repository**:
-   - URL: `http://gitea.local:3000/user/llama-meter-ha.git`
+   - URL: `http://gitea.local:3000/user/llama-meter-ha.git` (owner: `user`)
    - Category: **Integration**
 4. Click **Discover**, then find **Llama Meter** and download it.
 5. **Restart Home Assistant.**
@@ -51,9 +51,16 @@ utilities only.
    The integration tests the connection (`GET /metrics`) before accepting
    the configuration.
 
+> **Note (HACS → Marketplace).** On Home Assistant **older than 2026.11**,
+> the classic **HACS** UI applies with identical steps (HACS sidebar → ⋮ →
+> Repositories → Custom repositories). The repository spec is the same
+> `hacs.json` file in both cases: it is what both HACS and the built-in
+> Marketplace read. Existing custom repositories added in HACS migrate
+> automatically to the Marketplace on first start after the 2026.11 upgrade.
+
 ## Manual installation (fallback)
 
-If HACS is not available:
+If the Marketplace (or HACS) is not available:
 
 1. Copy the `custom_components/llama_meter` folder from this repository to
    `/config/custom_components/llama_meter` on your Home Assistant server.
