@@ -23,19 +23,26 @@ jobs:
           zip -r "../llama_meter-${{ github.ref_name }}.zip" llama_meter
 
       - name: Build release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${GITHUB_REF_NAME}"
           {
             echo "## Changes"
             echo
             # Summary written in the annotated tag message (if any).
-            # Read the tag object directly: some git versions resolve
-            # %(contents) through the tag to the commit message instead.
-            TAG_OBJ=$(git rev-parse --verify --quiet "refs/tags/${TAG}^{tag}" || true)
-            if [ -n "$TAG_OBJ" ]; then
-              TAG_MSG=$(git cat-file -p "$TAG_OBJ" | sed '1,/^[[:space:]]*$/d' | sed '/^$/d')
-            else
-              TAG_MSG=""
+            # Fetched via the GitHub API: the runner's local tag ref state
+            # is unreliable (git %(contents) behavior varies by version).
+            TAG_MSG=""
+            REF_JSON=$(curl -sf -H "Authorization: Bearer $GH_TOKEN" \
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" || true)
+            OBJ_SHA=$(printf '%s' "$REF_JSON" | python3 -c 'import json,sys; print(json.load(sys.stdin)["object"]["sha"])' 2>/dev/null || true)
+            OBJ_TYPE=$(printf '%s' "$REF_JSON" | python3 -c 'import json,sys; print(json.load(sys.stdin)["object"]["type"])' 2>/dev/null || true)
+            if [ "$OBJ_TYPE" = "tag" ] && [ -n "$OBJ_SHA" ]; then
+              TAG_MSG=$(curl -sf -H "Authorization: Bearer $GH_TOKEN" \
+                "https://api.github.com/repos/$GITHUB_REPOSITORY/git/tags/$OBJ_SHA" \
+                | python3 -c 'import json,sys; print(json.load(sys.stdin).get("message",""))' 2>/dev/null \
+                | sed '/^$/d' || true)
             fi
             if [ -n "$TAG_MSG" ]; then
               printf '%s\n\n' "$TAG_MSG"
