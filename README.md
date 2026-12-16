@@ -93,6 +93,10 @@ A single "**Llama Meter**" device (manufacturer "Llama Meter") groups:
 | Jetons LLM (output) | `llamacpp:output_tokens_permanent_total` | — | total_increasing | server v4 required |
 | Rentabilité GPU (24 h) | `llamacpp:gpu_payback_days_24h` | days | measurement | `-1` → unavailable |
 | Rentabilité GPU (7 j) | `llamacpp:gpu_payback_days_7d` | days | measurement | `-1` → unavailable |
+| État du serveur LLM | `llamacpp:server_state` | — | measurement | 0 = idle, 1 = lecture prompt, 2 = génération ; `-1` → unavailable ; meter **v5** requis |
+| Jetons LLM / jour (3 j) | `llamacpp:avg_tokens_per_day_3d` | tok/j | measurement | `-1` → unavailable ; meter **v5** requis |
+| Argent économisé / jour (3 j) | `llamacpp:avg_money_eur_per_day_3d` | €/jour | measurement | `-1` → unavailable ; meter **v5** requis |
+| Taux de cache (prompt) | `llamacpp:cache_hit_ratio` | ratio 0..1 | measurement | 0.967 = 96,7 % ; `-1` → unavailable ; meter **v5** requis |
 | Tokmeter en ligne (binary sensor) | `llamacpp:tokmeter_up` | — | connectivity | `on` if value = 1 |
 
 Entity display names come from the integration's translations and stay in

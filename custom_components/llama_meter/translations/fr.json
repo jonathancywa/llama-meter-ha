@@ -43,6 +43,18 @@
       },
       "payback_7d": {
         "name": "Rentabilité GPU (7 j)"
+      },
+      "server_state": {
+        "name": "État du serveur LLM"
+      },
+      "avg_tokens_3d": {
+        "name": "Jetons LLM / jour (3 j)"
+      },
+      "avg_money_3d": {
+        "name": "Argent économisé / jour (3 j)"
+      },
+      "cache_hit_ratio": {
+        "name": "Taux de cache (prompt)"
       }
     },
     "binary_sensor": {

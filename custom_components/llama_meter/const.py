@@ -26,13 +26,18 @@ FX_PROVIDERS: tuple[str, ...] = (
 )
 
 # Metric names as exposed by llama-tokmeter (OpenMetrics text format,
-# lines starting with "llamacpp:"). Only the 7 known metrics are kept.
+# lines starting with "llamacpp:"). Only the known metrics are kept.
 METRIC_MONEY_SAVED = "money_saved_eur_total"
 METRIC_ALL_TOKENS = "all_tokens_permanent_total"
 METRIC_INPUT_TOKENS = "input_tokens_permanent_total"
 METRIC_OUTPUT_TOKENS = "output_tokens_permanent_total"
 METRIC_PAYBACK_24H = "gpu_payback_days_24h"
 METRIC_PAYBACK_7D = "gpu_payback_days_7d"
+# Added for llama-tokmeter v5 (2026-12-16).
+METRIC_SERVER_STATE = "server_state"
+METRIC_AVG_TOKENS_3D = "avg_tokens_per_day_3d"
+METRIC_AVG_MONEY_3D = "avg_money_eur_per_day_3d"
+METRIC_CACHE_HIT_RATIO = "cache_hit_ratio"
 METRIC_TOKMETER_UP = "tokmeter_up"
 
 # Derived metrics computed locally (not from the tokmeter endpoint).
@@ -46,5 +51,9 @@ ALL_METRICS: tuple[str, ...] = (
     METRIC_OUTPUT_TOKENS,
     METRIC_PAYBACK_24H,
     METRIC_PAYBACK_7D,
+    METRIC_SERVER_STATE,
+    METRIC_AVG_TOKENS_3D,
+    METRIC_AVG_MONEY_3D,
+    METRIC_CACHE_HIT_RATIO,
     METRIC_TOKMETER_UP,
 )

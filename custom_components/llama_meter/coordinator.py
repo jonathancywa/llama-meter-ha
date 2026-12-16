@@ -1,7 +1,7 @@
 """Data update coordinator for the Llama Meter integration.
 
 Fetches the llama-tokmeter OpenMetrics (Prometheus text) endpoint and
-parses the ``llamacpp:`` sample lines into a dict of the 7 known
+parses the ``llamacpp:`` sample lines into a dict of the known
 metrics. A metric that is absent (or unparsable) is reported as None,
 which translates into an "unavailable" entity in Home Assistant.
 """
@@ -54,7 +54,7 @@ NOT_PROFITABLE = -1.0
 
 
 def parse_metrics(text: str) -> dict[str, float | None]:
-    """Parse OpenMetrics text and return the 7 llama-tokmeter values.
+    """Parse OpenMetrics text and return the llama-tokmeter values.
 
     Every key of ALL_METRICS is always present; the value is None when
     the metric is missing from the payload or cannot be parsed.

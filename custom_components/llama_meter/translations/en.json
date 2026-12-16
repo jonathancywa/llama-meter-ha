@@ -43,6 +43,18 @@
       },
       "payback_7d": {
         "name": "GPU payback (7 d)"
+      },
+      "server_state": {
+        "name": "LLM server state"
+      },
+      "avg_tokens_3d": {
+        "name": "LLM tokens / day (3 d)"
+      },
+      "avg_money_3d": {
+        "name": "Money saved / day (3 d)"
+      },
+      "cache_hit_ratio": {
+        "name": "Prompt cache hit ratio"
       }
     },
     "binary_sensor": {

@@ -17,6 +17,9 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import (
     DOMAIN,
     METRIC_ALL_TOKENS,
+    METRIC_AVG_MONEY_3D,
+    METRIC_AVG_TOKENS_3D,
+    METRIC_CACHE_HIT_RATIO,
     METRIC_EUR_CHF_RATE,
     METRIC_INPUT_TOKENS,
     METRIC_MONEY_SAVED,
@@ -24,6 +27,7 @@ from .const import (
     METRIC_OUTPUT_TOKENS,
     METRIC_PAYBACK_24H,
     METRIC_PAYBACK_7D,
+    METRIC_SERVER_STATE,
 )
 from .coordinator import LlamaMeterCoordinator, NOT_PROFITABLE
 
@@ -203,6 +207,80 @@ class Payback7dSensor(LlamaMeterSensor):
         return value <= NOT_PROFITABLE
 
 
+class ServerStateSensor(LlamaMeterSensor):
+    """Live llama.cpp server state (0 idle, 1 prompt, 2 generating)."""
+
+    _attr_name = "État du serveur LLM"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 0
+    _attr_icon = "mdi:server"
+
+    def __init__(
+        self, coordinator: LlamaMeterCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(coordinator, entry, METRIC_SERVER_STATE, "server_state")
+
+    def _is_unavailable_value(self, value: float) -> bool:
+        # -1 means unknown -> report unavailable.
+        return value < 0
+
+
+class AvgTokens3dSensor(LlamaMeterSensor):
+    """Average permanent tokens per day over the last 3 days."""
+
+    _attr_name = "Jetons LLM / jour (3 j)"
+    _attr_native_unit_of_measurement = "tok/j"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 0
+    _attr_icon = "mdi:chart-line"
+
+    def __init__(
+        self, coordinator: LlamaMeterCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(coordinator, entry, METRIC_AVG_TOKENS_3D, "avg_tokens_3d")
+
+    def _is_unavailable_value(self, value: float) -> bool:
+        # -1 means unknown -> report unavailable.
+        return value < 0
+
+
+class AvgMoney3dSensor(LlamaMeterSensor):
+    """Average money saved (EUR) per day over the last 3 days."""
+
+    _attr_name = "Argent économisé / jour (3 j)"
+    _attr_native_unit_of_measurement = "€"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 3
+    _attr_icon = "mdi:currency-eur"
+
+    def __init__(
+        self, coordinator: LlamaMeterCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(coordinator, entry, METRIC_AVG_MONEY_3D, "avg_money_3d")
+
+    def _is_unavailable_value(self, value: float) -> bool:
+        # -1 means unknown -> report unavailable.
+        return value < 0
+
+
+class CacheHitRatioSensor(LlamaMeterSensor):
+    """Prompt cache hit ratio over the permanent totals (0..1)."""
+
+    _attr_name = "Taux de cache (prompt)"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 3
+    _attr_icon = "mdi:memory"
+
+    def __init__(
+        self, coordinator: LlamaMeterCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(coordinator, entry, METRIC_CACHE_HIT_RATIO, "cache_hit_ratio")
+
+    def _is_unavailable_value(self, value: float) -> bool:
+        # -1 means unknown -> report unavailable.
+        return value < 0
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -220,5 +298,9 @@ async def async_setup_entry(
             OutputTokensSensor(coordinator, entry),
             Payback24hSensor(coordinator, entry),
             Payback7dSensor(coordinator, entry),
+            ServerStateSensor(coordinator, entry),
+            AvgTokens3dSensor(coordinator, entry),
+            AvgMoney3dSensor(coordinator, entry),
+            CacheHitRatioSensor(coordinator, entry),
         ]
     )
