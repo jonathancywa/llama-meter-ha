@@ -38,7 +38,8 @@ utilities only.
 1. Open **Settings → Marketplace** in Home Assistant.
 2. Go to **Custom repositories** (⋮ menu → **Repositories** in older UIs).
 3. Add a **custom repository**:
-   - URL: `http://gitea.local:3000/user/llama-meter-ha.git` (owner: `user`)
+   - URL: `https://github.com/jonathanuser/llama-meter-ha` (owner:
+     `jonathanuser`)
    - Category: **Integration**
 4. Click **Discover**, then find **Llama Meter** and download it.
 5. **Restart Home Assistant.**
@@ -57,6 +58,15 @@ utilities only.
 > `hacs.json` file in both cases: it is what both HACS and the built-in
 > Marketplace read. Existing custom repositories added in HACS migrate
 > automatically to the Marketplace on first start after the 2026.11 upgrade.
+
+> **Note (GitHub-only Marketplace / mirroring).** The Marketplace currently
+> accepts **GitHub repositories only** (GitLab/Gitea/Forgejo support is a
+> known limitation tracked in Home Assistant Discussion #5404). The working
+> source is a self-hosted **Gitea** repository
+> (`http://gitea.local:3000/user/llama-meter-ha`), which is **automatically
+> mirrored to GitHub** via a Gitea push-mirror synced on every push. Use the
+> Gitea URL for development and manual installation; the GitHub URL above is
+> the Marketplace-compatible mirror.
 
 ## Manual installation (fallback)
 
