@@ -95,7 +95,8 @@ class MoneySavedChfSensor(LlamaMeterSensor):
     _attr_native_unit_of_measurement = "CHF"
     _attr_state_class = SensorStateClass.TOTAL_INCREASING
     _attr_suggested_display_precision = 3
-    _attr_icon = "mdi:currency-chf"
+    # mdi:currency-chf does not exist in the MDI set; use a boxed C instead.
+    _attr_icon = "mdi:alpha-c-box"
 
     def __init__(
         self, coordinator: LlamaMeterCoordinator, entry: ConfigEntry
