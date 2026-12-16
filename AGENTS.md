@@ -38,7 +38,10 @@ README.md                        # documentation utilisateur
   Gitea (`git@gitea.local`) et GitHub (`git@github.com`).
 - Toutes les discussions Open WebUI de cette machine la partagent : **aucun
   token n'est nécessaire** pour les opérations git.
-- Remote `gitea` : `ssh://git@gitea.local/user/llama-meter-ha.git`.
+- Remotes : `origin` = `ssh://git@gitea.local/user/llama-meter-ha.git`
+  (Gitea, source de vérité — c'est vers `origin` qu'on pousse) ;
+  `github` = `git@github.com:jonathanuser/llama-meter-ha.git` (miroir,
+  lecture seule — jamais de push direct).
 - La clé privée ne quitte **jamais** la machine : ne jamais la coller dans
   un chat, un commit ou un dépôt. En cas de doute : supprimer la deploy key
   dans les réglages des dépôts et la régénérer (`ssh-keygen`).
