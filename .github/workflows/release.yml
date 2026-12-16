@@ -26,4 +26,7 @@ jobs:
           tag_name: ${{ github.ref_name }}
           name: ${{ github.ref_name }}
           generate_release_notes: true
+          # Tags like v1.1.0-pre or v1.1.0-rc1 become pre-releases;
+          # plain v1.1.0 becomes a full release.
+          prerelease: ${{ contains(github.ref_name, '-') }}
           files: llama_meter-${{ github.ref_name }}.zip
