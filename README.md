@@ -11,7 +11,8 @@ This integration periodically polls the metrics endpoint
 values in Home Assistant:
 
 - **Money saved (local LLM)**: the euros saved by using the local LLM
-  compared to an equivalent cloud API.
+  compared to an equivalent cloud API, with a **Swiss franc (CHF) equivalent**
+  (since v1.1.0, rate refreshed every 12 h).
 - **LLM tokens (total / input / output)**: permanent counters of the tokens
   processed.
 - **GPU payback (24 h / 7 d)**: return-on-investment (payback) period of the
@@ -85,6 +86,8 @@ A single "**Llama Meter**" device (manufacturer "Llama Meter") groups:
 | Entity | Metric | Unit | State class | Notes |
 |---|---|---|---|---|
 | Argent économisé (LLM local) | `llamacpp:money_saved_eur_total` | € | total_increasing | 3 decimal places |
+| Argent économisé (CHF) | dérivé : euros économisés × taux EUR/CHF | CHF | total_increasing | 3 decimal places ; taux rafraîchi toutes les 12 h |
+| Taux EUR/CHF | API Frankfurter (BCE), repli open.er-api.com | — | measurement | 4 decimal places |
 | Jetons LLM (total) | `llamacpp:all_tokens_permanent_total` | — | total_increasing | |
 | Jetons LLM (input) | `llamacpp:input_tokens_permanent_total` | — | total_increasing | server v4 required |
 | Jetons LLM (output) | `llamacpp:output_tokens_permanent_total` | — | total_increasing | server v4 required |
