@@ -29,7 +29,14 @@ jobs:
             echo "## Changes"
             echo
             # Summary written in the annotated tag message (if any).
-            TAG_MSG=$(git for-each-ref "refs/tags/${TAG}" --format='%(contents)' | sed '/^$/d' || true)
+            # Read the tag object directly: some git versions resolve
+            # %(contents) through the tag to the commit message instead.
+            TAG_OBJ=$(git rev-parse --verify --quiet "refs/tags/${TAG}^{tag}" || true)
+            if [ -n "$TAG_OBJ" ]; then
+              TAG_MSG=$(git cat-file -p "$TAG_OBJ" | sed '1,/^[[:space:]]*$/d' | sed '/^$/d')
+            else
+              TAG_MSG=""
+            fi
             if [ -n "$TAG_MSG" ]; then
               printf '%s\n\n' "$TAG_MSG"
             fi
