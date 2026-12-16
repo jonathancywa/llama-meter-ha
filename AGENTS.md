@@ -122,3 +122,21 @@ stockés côté Gitea, jamais dans le code).
   tag. Pour régénérer une release : supprimer la release + le tag côté
   GitHub (API), supprimer le tag côté Gitea, re-taguer, repousser vers
   Gitea.
+
+## Documentation — toujours à jour
+
+Tout changement qui modifie le comportement ou une fonctionnalité visible
+par l'utilisateur doit mettre la documentation à jour **dans le même commit** :
+
+- **README.md** (doc utilisateur) : tableau des entités (ajout/rename/retrait),
+  nouvelles fonctionnalités, options de configuration, dépannage.
+- **Traductions** (`strings.json`, `translations/en.json`,
+  `translations/fr.json`) : toute nouvelle chaîne visible par l'utilisateur.
+- **AGENTS.md** (ce fichier) : si le processus de release, la topologie git,
+  les conventions ou les règles de pre-release changent.
+- Toute note documentée comme « volontaire » (ex. `-1` → indisponible, taux
+  de change sans clé d'API) doit être vérifiée/mise à jour si le comportement
+  évolue.
+
+Règle : si la doc et le code divergent, le code fait foi — mais la doc est
+corrigée avant la fusion, jamais après.
