@@ -31,6 +31,18 @@ README.md                        # documentation utilisateur
 - Le Marketplace de HA ne lit que le miroir GitHub ; les releases doivent
   donc exister côté GitHub (créées par le workflow, voir ci-dessous).
 
+## Accès git sur cette machine (deploy key SSH)
+
+- Une **deploy key SSH** (`~/.ssh/deploy_llama_meter`, ed25519, sans
+  passphrase) est configurée via `~/.ssh/config` pour les push/pull vers
+  Gitea (`git@gitea.local`) et GitHub (`git@github.com`).
+- Toutes les discussions Open WebUI de cette machine la partagent : **aucun
+  token n'est nécessaire** pour les opérations git.
+- Remote `gitea` : `ssh://git@gitea.local/user/llama-meter-ha.git`.
+- La clé privée ne quitte **jamais** la machine : ne jamais la coller dans
+  un chat, un commit ou un dépôt. En cas de doute : supprimer la deploy key
+  dans les réglages des dépôts et la régénérer (`ssh-keygen`).
+
 ## Processus de release (automatisé)
 
 1. Pousser un **tag annoté** vers Gitea : `git tag -a vX.Y.Z -m "résumé"`
