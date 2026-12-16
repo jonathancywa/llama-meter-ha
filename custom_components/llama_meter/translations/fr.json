@@ -23,6 +23,12 @@
       "money_saved": {
         "name": "Argent économisé (LLM local)"
       },
+      "money_saved_chf": {
+        "name": "Argent économisé (CHF)"
+      },
+      "eur_chf_rate": {
+        "name": "Taux EUR/CHF"
+      },
       "all_tokens": {
         "name": "Jetons LLM (total)"
       },

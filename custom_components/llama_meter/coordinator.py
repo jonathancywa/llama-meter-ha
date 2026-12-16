@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import logging
 import re
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from aiohttp import ClientError, ClientTimeout
@@ -30,6 +30,11 @@ from .const import (
     CONF_SCAN_INTERVAL,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
+    FX_PROVIDERS,
+    FX_REFRESH_INTERVAL,
+    METRIC_EUR_CHF_RATE,
+    METRIC_MONEY_SAVED,
+    METRIC_MONEY_SAVED_CHF,
     REQUEST_TIMEOUT,
 )
 
@@ -86,6 +91,10 @@ class LlamaMeterCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
         )
 
+        # EUR -> CHF exchange rate state (in-memory cache).
+        self._eur_chf_rate: float | None = None
+        self._fx_last_success: datetime | None = None
+
         super().__init__(
             hass,
             _LOGGER,
@@ -116,5 +125,73 @@ class LlamaMeterCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             ) from err
 
         data = parse_metrics(text)
+
+        # Exchange rate: refresh when missing or older than FX_REFRESH_INTERVAL.
+        await self._async_refresh_fx_rate()
+        data[METRIC_EUR_CHF_RATE] = self._eur_chf_rate
+        money_eur = data.get(METRIC_MONEY_SAVED)
+        if money_eur is not None and self._eur_chf_rate is not None:
+            data[METRIC_MONEY_SAVED_CHF] = money_eur * self._eur_chf_rate
+        else:
+            data[METRIC_MONEY_SAVED_CHF] = None
+
         _LOGGER.debug("Métriques llama-tokmeter récupérées: %s", data)
         return data
+
+    async def _async_refresh_fx_rate(self) -> None:
+        """Refresh the EUR->CHF rate at most every FX_REFRESH_INTERVAL.
+
+        Free APIs are tried in order; on success the previous rate is
+        replaced. On failure the previous rate (if any) is kept and the
+        next coordinator update will retry.
+        """
+        now = datetime.now(timezone.utc)
+        if (
+            self._eur_chf_rate is not None
+            and self._fx_last_success is not None
+            and (now - self._fx_last_success).total_seconds()
+            < FX_REFRESH_INTERVAL
+        ):
+            return  # rate is fresh enough
+
+        session = async_get_clientsession(self.hass)
+        for url in FX_PROVIDERS:
+            try:
+                async with session.get(
+                    url, timeout=ClientTimeout(total=REQUEST_TIMEOUT)
+                ) as resp:
+                    if resp.status != 200:
+                        _LOGGER.warning(
+                            "Taux EUR/CHF: réponse HTTP %s via %s",
+                            resp.status,
+                            url,
+                        )
+                        continue
+                    payload = await resp.json(content_type=None)
+                rate = payload.get("rates", {}).get("CHF")
+                if rate is None:
+                    _LOGGER.warning("Taux EUR/CHF absent dans %s", url)
+                    continue
+                self._eur_chf_rate = float(rate)
+                self._fx_last_success = now
+                _LOGGER.debug(
+                    "Taux de change EUR/CHF mis à jour: %s", self._eur_chf_rate
+                )
+                return
+            except (ClientError, OSError, ValueError) as err:
+                _LOGGER.warning(
+                    "Taux EUR/CHF indisponible via %s: %s", url, err
+                )
+                continue
+
+        if self._eur_chf_rate is None:
+            _LOGGER.info(
+                "Aucun taux EUR/CHF disponible; nouvel essai à la "
+                "prochaine mise à jour."
+            )
+        else:
+            _LOGGER.info(
+                "Conservation du dernier taux EUR/CHF connu (%s); "
+                "nouvel essai à la prochaine mise à jour.",
+                self._eur_chf_rate,
+            )

@@ -23,6 +23,12 @@
       "money_saved": {
         "name": "Money saved (local LLM)"
       },
+      "money_saved_chf": {
+        "name": "Money saved (CHF)"
+      },
+      "eur_chf_rate": {
+        "name": "EUR/CHF rate"
+      },
       "all_tokens": {
         "name": "LLM tokens (total)"
       },

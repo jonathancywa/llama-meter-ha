@@ -17,8 +17,10 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import (
     DOMAIN,
     METRIC_ALL_TOKENS,
+    METRIC_EUR_CHF_RATE,
     METRIC_INPUT_TOKENS,
     METRIC_MONEY_SAVED,
+    METRIC_MONEY_SAVED_CHF,
     METRIC_OUTPUT_TOKENS,
     METRIC_PAYBACK_24H,
     METRIC_PAYBACK_7D,
@@ -84,6 +86,39 @@ class MoneySavedSensor(LlamaMeterSensor):
         self, coordinator: LlamaMeterCoordinator, entry: ConfigEntry
     ) -> None:
         super().__init__(coordinator, entry, METRIC_MONEY_SAVED, "money_saved")
+
+
+class MoneySavedChfSensor(LlamaMeterSensor):
+    """Money saved with the local LLM, in Swiss francs."""
+
+    _attr_name = "Argent économisé (CHF)"
+    _attr_native_unit_of_measurement = "CHF"
+    _attr_state_class = SensorStateClass.TOTAL_INCREASING
+    _attr_suggested_display_precision = 3
+    _attr_icon = "mdi:currency-chf"
+
+    def __init__(
+        self, coordinator: LlamaMeterCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(
+            coordinator, entry, METRIC_MONEY_SAVED_CHF, "money_saved_chf"
+        )
+
+
+class EurChfRateSensor(LlamaMeterSensor):
+    """Current EUR -> CHF exchange rate (CHF per 1 EUR)."""
+
+    _attr_name = "Taux EUR/CHF"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 4
+    _attr_icon = "mdi:swap-horizontal-circle"
+
+    def __init__(
+        self, coordinator: LlamaMeterCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(
+            coordinator, entry, METRIC_EUR_CHF_RATE, "eur_chf_rate"
+        )
 
 
 class AllTokensSensor(LlamaMeterSensor):
@@ -177,6 +212,8 @@ async def async_setup_entry(
     async_add_entities(
         [
             MoneySavedSensor(coordinator, entry),
+            MoneySavedChfSensor(coordinator, entry),
+            EurChfRateSensor(coordinator, entry),
             AllTokensSensor(coordinator, entry),
             InputTokensSensor(coordinator, entry),
             OutputTokensSensor(coordinator, entry),

@@ -15,6 +15,16 @@ CONF_SCAN_INTERVAL = "scan_interval"
 # Request timeout (seconds) when polling the metrics endpoint.
 REQUEST_TIMEOUT = 10
 
+# EUR -> CHF exchange rate: free APIs (no key required), tried in order.
+# Primary source is Frankfurter (ECB reference rates); the fallback is
+# open.er-api.com. The rate is refreshed at most every FX_REFRESH_INTERVAL
+# and retried on the next coordinator update after a failure.
+FX_REFRESH_INTERVAL = 12 * 3600  # seconds (12 h)
+FX_PROVIDERS: tuple[str, ...] = (
+    "https://api.frankfurter.dev/v1/latest?from=EUR&to=CHF",
+    "https://open.er-api.com/v6/latest/EUR",
+)
+
 # Metric names as exposed by llama-tokmeter (OpenMetrics text format,
 # lines starting with "llamacpp:"). Only the 7 known metrics are kept.
 METRIC_MONEY_SAVED = "money_saved_eur_total"
@@ -24,6 +34,10 @@ METRIC_OUTPUT_TOKENS = "output_tokens_permanent_total"
 METRIC_PAYBACK_24H = "gpu_payback_days_24h"
 METRIC_PAYBACK_7D = "gpu_payback_days_7d"
 METRIC_TOKMETER_UP = "tokmeter_up"
+
+# Derived metrics computed locally (not from the tokmeter endpoint).
+METRIC_EUR_CHF_RATE = "eur_chf_rate"
+METRIC_MONEY_SAVED_CHF = "money_saved_chf_total"
 
 ALL_METRICS: tuple[str, ...] = (
     METRIC_MONEY_SAVED,
