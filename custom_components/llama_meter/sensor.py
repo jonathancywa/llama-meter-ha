@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 
 from homeassistant.components.sensor import (
+    SensorDeviceClass,
     SensorEntity,
     SensorStateClass,
 )
@@ -304,21 +305,37 @@ class LlamaMeterCompactSensor(CoordinatorEntity, SensorEntity):
 
 
 class ServerStateSensor(LlamaMeterSensor):
-    """Live llama.cpp server state (0 idle, 1 prompt, 2 generating)."""
+    """Live llama.cpp server state, displayed as a readable enum.
+
+    Options: idle / prompt / generating. A -1 from the meter (llama.cpp
+    unreachable) is shown as the "unknown" state instead of making the
+    entity unavailable, so a dead server stays visible on dashboards
+    (deliberate deviation from the -1 -> unavailable pattern used by the
+    other sensors, for visibility).
+    """
 
     _attr_name = "État du serveur LLM"
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_suggested_display_precision = 0
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = ["idle", "prompt", "generating", "unknown"]
     _attr_icon = "mdi:server"
+
+    # meter value -> enum option (anything unexpected maps to "unknown").
+    _STATE_BY_VALUE = {0.0: "idle", 1.0: "prompt", 2.0: "generating"}
 
     def __init__(
         self, coordinator: LlamaMeterCoordinator, entry: ConfigEntry
     ) -> None:
         super().__init__(coordinator, entry, METRIC_SERVER_STATE, "server_state")
 
-    def _is_unavailable_value(self, value: float) -> bool:
-        # -1 means unknown -> report unavailable.
-        return value < 0
+    @property
+    def native_value(self) -> str | None:
+        """Return the state option, or None when the metric is missing."""
+        if self.coordinator.data is None:
+            return None
+        value = self.coordinator.data.get(self._metric)
+        if value is None:
+            return None
+        return self._STATE_BY_VALUE.get(value, "unknown")
 
 
 class AvgTokens3dSensor(LlamaMeterSensor):

@@ -48,7 +48,13 @@
         "name": "GPU payback (3 d)"
       },
       "server_state": {
-        "name": "LLM server state"
+        "name": "LLM server state",
+        "state": {
+          "idle": {"name": "Idle"},
+          "prompt": {"name": "Prompt processing"},
+          "generating": {"name": "Generating"},
+          "unknown": {"name": "Unknown"}
+        }
       },
       "avg_tokens_3d": {
         "name": "LLM tokens / day (3 d)"

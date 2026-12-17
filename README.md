@@ -94,7 +94,7 @@ A single "**Llama Meter**" device (manufacturer "Llama Meter") groups:
 | Rentabilité GPU (24 h) | `llamacpp:gpu_payback_days_24h` | days | measurement | `-1` → unavailable |
 | Rentabilité GPU (7 j) | `llamacpp:gpu_payback_days_7d` | days | measurement | `-1` → unavailable |
 | Rentabilité GPU (3 j) | `llamacpp:gpu_payback_days_3d` | days | measurement | `-1` → unavailable ; meter.py devant exposer cette métrique (pas encore, au 2026-12-17) |
-| État du serveur LLM | `llamacpp:server_state` | — | measurement | 0 = idle, 1 = lecture prompt, 2 = génération ; `-1` → unavailable ; meter **v5** requis |
+| État du serveur LLM | `llamacpp:server_state` | — | enum | « Inactif » / « Lecture du prompt » / « Génération » / « Inconnu » ; `-1` → « Inconnu » (visible, pas unavailable) ; meter **v5** requis |
 | Jetons LLM / jour (3 j) | `llamacpp:avg_tokens_per_day_3d` | tok/j | measurement | `-1` → unavailable ; meter **v5** requis |
 | Argent économisé / jour (3 j) | `llamacpp:avg_money_eur_per_day_3d` | €/jour | measurement | `-1` → unavailable ; meter **v5** requis |
 | Taux de cache (prompt) | `llamacpp:cache_hit_ratio` | ratio 0..1 | measurement | 0.967 = 96,7 % ; `-1` → unavailable ; meter **v5** requis |

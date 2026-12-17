@@ -48,7 +48,13 @@
         "name": "Rentabilité GPU (3 j)"
       },
       "server_state": {
-        "name": "État du serveur LLM"
+        "name": "État du serveur LLM",
+        "state": {
+          "idle": {"name": "Inactif"},
+          "prompt": {"name": "Lecture du prompt"},
+          "generating": {"name": "Génération"},
+          "unknown": {"name": "Inconnu"}
+        }
       },
       "avg_tokens_3d": {
         "name": "Jetons LLM / jour (3 j)"
