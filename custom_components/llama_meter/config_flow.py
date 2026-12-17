@@ -9,7 +9,7 @@ import voluptuous as vol
 
 from aiohttp import ClientError, ClientTimeout
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 import homeassistant.helpers.config_validation as cv
@@ -91,5 +91,59 @@ class LlamaMeterConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="user",
             data_schema=USER_SCHEMA,
+            errors=errors,
+        )
+
+
+class LlamaMeterOptionsFlow(OptionsFlow):
+    """Handle options: allow changing host/port/scan_interval."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Manage the options."""
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            host = str(user_input[CONF_HOST]).strip()
+            port = int(user_input[CONF_PORT])
+            scan_interval = int(user_input[CONF_SCAN_INTERVAL])
+
+            # Test the connection before saving.
+            if await async_test_connection(self.hass, host, port):
+                self.hass.config_entries.async_update_entry(
+                    self.config_entry,
+                    data={
+                        CONF_HOST: host,
+                        CONF_PORT: port,
+                        CONF_SCAN_INTERVAL: scan_interval,
+                    },
+                )
+                # Reload the integration to apply the new config.
+                await self.hass.config_entries.async_reload(self.config_entry.entry_id)
+                return self.async_create_entry(title="", data={})
+
+            errors["base"] = "cannot_connect"
+
+        # Pre-fill with current values.
+        current_data = self.config_entry.data
+        default_schema = vol.Schema(
+            {
+                vol.Required(
+                    CONF_HOST, default=current_data.get(CONF_HOST, DEFAULT_HOST)
+                ): cv.string,
+                vol.Required(
+                    CONF_PORT, default=current_data.get(CONF_PORT, DEFAULT_PORT)
+                ): vol.All(vol.Coerce(int), vol.Range(min=1, max=65535)),
+                vol.Required(
+                    CONF_SCAN_INTERVAL,
+                    default=current_data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
+                ): vol.All(vol.Coerce(int), vol.Range(min=10, max=86400)),
+            }
+        )
+
+        return self.async_show_form(
+            step_id="init",
+            data_schema=default_schema,
             errors=errors,
         )
