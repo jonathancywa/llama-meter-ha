@@ -14,7 +14,6 @@ from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN
 from .coordinator import LlamaMeterCoordinator
-from .config_flow import LlamaMeterOptionsFlow
 
 PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.BINARY_SENSOR]
 
@@ -44,10 +43,5 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Handle options update."""
+    """Handle options update: reload the integration after a config change."""
     await hass.config_entries.async_reload(entry.entry_id)
-
-
-async def async_get_options_flow(config_entry: ConfigEntry) -> LlamaMeterOptionsFlow:
-    """Get the options flow for this handler."""
-    return LlamaMeterOptionsFlow()

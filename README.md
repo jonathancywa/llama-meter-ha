@@ -53,6 +53,12 @@ utilities only.
    The integration tests the connection (`GET /metrics`) before accepting
    the configuration.
 
+   > **Changing the configuration later (v1.2.1+).** From
+   > **Settings → Devices & services → Llama Meter → ⋮ → Configure /
+   > Modify options**, the host, port and polling interval can be changed
+   > at any time without re-adding the integration; the integration
+   > reloads automatically with the new values.
+
 > **Note (HACS → Marketplace).** On Home Assistant **older than 2026.11**,
 > the classic **HACS** UI applies with identical steps (HACS sidebar → ⋮ →
 > Repositories → Custom repositories). The repository spec is the same

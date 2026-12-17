@@ -9,7 +9,12 @@ import voluptuous as vol
 
 from aiohttp import ClientError, ClientTimeout
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 import homeassistant.helpers.config_validation as cv
@@ -61,6 +66,13 @@ class LlamaMeterConfigFlow(ConfigFlow, domain=DOMAIN):
 
     VERSION = 1
 
+    @staticmethod
+    async def async_get_options_flow(
+        config_entry: ConfigEntry,
+    ) -> LlamaMeterOptionsFlow:
+        """Get the options flow (modify host/port/scan_interval)."""
+        return LlamaMeterOptionsFlow()
+
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -109,7 +121,8 @@ class LlamaMeterOptionsFlow(OptionsFlow):
             port = int(user_input[CONF_PORT])
             scan_interval = int(user_input[CONF_SCAN_INTERVAL])
 
-            # Test the connection before saving.
+            # Test the connection before saving. The update listener in
+            # __init__.py reloads the integration automatically.
             if await async_test_connection(self.hass, host, port):
                 self.hass.config_entries.async_update_entry(
                     self.config_entry,
@@ -119,8 +132,6 @@ class LlamaMeterOptionsFlow(OptionsFlow):
                         CONF_SCAN_INTERVAL: scan_interval,
                     },
                 )
-                # Reload the integration to apply the new config.
-                await self.hass.config_entries.async_reload(self.config_entry.entry_id)
                 return self.async_create_entry(title="", data={})
 
             errors["base"] = "cannot_connect"
