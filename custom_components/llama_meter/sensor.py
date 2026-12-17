@@ -262,7 +262,10 @@ class LlamaMeterCompactSensor(CoordinatorEntity, SensorEntity):
 
     The state is a formatted string (e.g. "12.5k", "1.5M"), meant for
     dashboards; the exact value remains on the original sensor (and in
-    its history). No state class: the state is a display string.
+    its history). No state class and no unit_of_measurement: modern HA
+    rejects a non-numeric state ("36.6M") on a sensor that declares a
+    unit, which would make the entity fail to load. The formatted string
+    is self-contained; the quantity is clear from the sensor name.
     """
 
     _attr_should_poll = False
@@ -275,7 +278,6 @@ class LlamaMeterCompactSensor(CoordinatorEntity, SensorEntity):
         translation_key: str,
         name: str,
         icon: str,
-        unit: str | None = None,
     ) -> None:
         """Initialize the compact display sensor."""
         super().__init__(coordinator)
@@ -284,8 +286,6 @@ class LlamaMeterCompactSensor(CoordinatorEntity, SensorEntity):
         self._attr_name = name
         self._attr_unique_id = f"{entry.entry_id}_{metric}_compact"
         self._attr_icon = icon
-        if unit is not None:
-            self._attr_native_unit_of_measurement = unit
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
             name="Llama Meter",
@@ -424,7 +424,6 @@ async def async_setup_entry(
                 "money_saved_compact",
                 "Argent économisé (LLM local) (formaté)",
                 "mdi:currency-eur",
-                "€",
             ),
             LlamaMeterCompactSensor(
                 coordinator,
@@ -433,7 +432,6 @@ async def async_setup_entry(
                 "money_saved_chf_compact",
                 "Argent économisé (CHF) (formaté)",
                 "mdi:alpha-c-box",
-                "CHF",
             ),
             LlamaMeterCompactSensor(
                 coordinator,
@@ -466,7 +464,6 @@ async def async_setup_entry(
                 "avg_tokens_3d_compact",
                 "Jetons LLM / jour (3 j) (formaté)",
                 "mdi:chart-line",
-                "tok/j",
             ),
         ]
     )

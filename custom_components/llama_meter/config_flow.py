@@ -67,11 +67,16 @@ class LlamaMeterConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     @staticmethod
-    async def async_get_options_flow(
+    def async_get_options_flow(
         config_entry: ConfigEntry,
     ) -> LlamaMeterOptionsFlow:
-        """Get the options flow (modify host/port/scan_interval)."""
-        return LlamaMeterOptionsFlow()
+        """Get the options flow (modify host/port/scan_interval).
+
+        Synchronous on purpose: Home Assistant calls this without awaiting
+        it and uses the returned instance directly as the flow handler
+        (an ``async def`` here would return a coroutine -> HTTP 500).
+        """
+        return LlamaMeterOptionsFlow(config_entry)
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -110,6 +115,14 @@ class LlamaMeterConfigFlow(ConfigFlow, domain=DOMAIN):
 class LlamaMeterOptionsFlow(OptionsFlow):
     """Handle options: allow changing host/port/scan_interval."""
 
+    def __init__(self, config_entry: ConfigEntry) -> None:
+        """Initialize the options flow with its config entry.
+
+        The entry is kept on the instance (``_config_entry``) rather than
+        relying on an attribute Home Assistant may or may not set.
+        """
+        self._config_entry = config_entry
+
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -125,7 +138,7 @@ class LlamaMeterOptionsFlow(OptionsFlow):
             # __init__.py reloads the integration automatically.
             if await async_test_connection(self.hass, host, port):
                 self.hass.config_entries.async_update_entry(
-                    self.config_entry,
+                    self._config_entry,
                     data={
                         CONF_HOST: host,
                         CONF_PORT: port,
@@ -137,7 +150,7 @@ class LlamaMeterOptionsFlow(OptionsFlow):
             errors["base"] = "cannot_connect"
 
         # Pre-fill with current values.
-        current_data = self.config_entry.data
+        current_data = self._config_entry.data
         default_schema = vol.Schema(
             {
                 vol.Required(
