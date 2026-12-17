@@ -66,6 +66,10 @@ Règles :
 - **Tag pre-release** (avec tiret, ex. `v1.2.0-pre1`) → release marquée
    *pre-release* ; changelog depuis le tag précédent.
 - La version dans `manifest.json` doit correspondre au tag (sans le `v`).
+- **Versioning (semver)** : `X.Y.Z` — le **dernier chiffre (Z, PATCH) est
+  réservé aux correctifs de bugs** d'une même version ; une **nouvelle
+  fonctionnalité incrémente Y (MINOR)** (ex. `v1.2.0` → `v1.3.0`) ; un
+  changement cassant incrémente X. Versions de test : `vX.Y.Z-preN`.
 
 ## Principe des pre-releases de test
 

@@ -53,7 +53,7 @@ utilities only.
    The integration tests the connection (`GET /metrics`) before accepting
    the configuration.
 
-   > **Changing the configuration later (v1.2.1+).** From
+   > **Changing the configuration later (v1.3.0+).** From
    > **Settings → Devices & services → Llama Meter → ⋮ → Configure /
    > Modify options**, the host, port and polling interval can be changed
    > at any time without re-adding the integration; the integration
