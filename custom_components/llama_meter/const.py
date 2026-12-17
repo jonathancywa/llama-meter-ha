@@ -33,6 +33,9 @@ METRIC_INPUT_TOKENS = "input_tokens_permanent_total"
 METRIC_OUTPUT_TOKENS = "output_tokens_permanent_total"
 METRIC_PAYBACK_24H = "gpu_payback_days_24h"
 METRIC_PAYBACK_7D = "gpu_payback_days_7d"
+# Not yet exposed by meter.py (checked 2026-12-17): the sensor stays
+# "unavailable" until the server starts reporting this metric.
+METRIC_PAYBACK_3D = "gpu_payback_days_3d"
 # Added for llama-tokmeter v5 (2026-12-16).
 METRIC_SERVER_STATE = "server_state"
 METRIC_AVG_TOKENS_3D = "avg_tokens_per_day_3d"
@@ -51,6 +54,7 @@ ALL_METRICS: tuple[str, ...] = (
     METRIC_OUTPUT_TOKENS,
     METRIC_PAYBACK_24H,
     METRIC_PAYBACK_7D,
+    METRIC_PAYBACK_3D,
     METRIC_SERVER_STATE,
     METRIC_AVG_TOKENS_3D,
     METRIC_AVG_MONEY_3D,

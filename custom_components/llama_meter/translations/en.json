@@ -44,6 +44,9 @@
       "payback_7d": {
         "name": "GPU payback (7 d)"
       },
+      "payback_3d": {
+        "name": "GPU payback (3 d)"
+      },
       "server_state": {
         "name": "LLM server state"
       },
@@ -55,6 +58,24 @@
       },
       "cache_hit_ratio": {
         "name": "Prompt cache hit ratio"
+      },
+      "money_saved_compact": {
+        "name": "Money saved (local LLM) (formatted)"
+      },
+      "money_saved_chf_compact": {
+        "name": "Money saved (CHF) (formatted)"
+      },
+      "all_tokens_compact": {
+        "name": "LLM tokens (total) (formatted)"
+      },
+      "input_tokens_compact": {
+        "name": "LLM tokens (input) (formatted)"
+      },
+      "output_tokens_compact": {
+        "name": "LLM tokens (output) (formatted)"
+      },
+      "avg_tokens_3d_compact": {
+        "name": "LLM tokens / day (3 d) (formatted)"
       }
     },
     "binary_sensor": {

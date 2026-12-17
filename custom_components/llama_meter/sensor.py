@@ -27,6 +27,7 @@ from .const import (
     METRIC_OUTPUT_TOKENS,
     METRIC_PAYBACK_24H,
     METRIC_PAYBACK_7D,
+    METRIC_PAYBACK_3D,
     METRIC_SERVER_STATE,
 )
 from .coordinator import LlamaMeterCoordinator, NOT_PROFITABLE
@@ -34,6 +35,31 @@ from .coordinator import LlamaMeterCoordinator, NOT_PROFITABLE
 _LOGGER = logging.getLogger(__name__)
 
 PARALLEL_UPDATES = 1
+
+
+def format_compact(value: float) -> str:
+    """Format a value for display with an adaptive unit (k / M / Md).
+
+    Below 1000 the value is shown as-is (whole number if whole, else one
+    decimal). At or above 1000 it is scaled with one decimal and a
+    suffix: k (thousand), M (million), Md (milliard). Examples:
+    850 -> "850", 1250 -> "1.2k", 12345 -> "12.3k", 1500000 -> "1.5M".
+    """
+    magnitude = abs(value)
+    if magnitude >= 1_000_000_000:
+        scaled, suffix = value / 1_000_000_000, "Md"
+    elif magnitude >= 1_000_000:
+        scaled, suffix = value / 1_000_000, "M"
+    elif magnitude >= 1_000:
+        scaled, suffix = value / 1_000, "k"
+    else:
+        if value == int(value):
+            return str(int(value))
+        return f"{value:.1f}"
+    text = f"{scaled:.1f}"
+    if text.endswith(".0"):
+        text = text[:-2]
+    return f"{text}{suffix}"
 
 
 class LlamaMeterSensor(CoordinatorEntity, SensorEntity):
@@ -207,6 +233,76 @@ class Payback7dSensor(LlamaMeterSensor):
         return value <= NOT_PROFITABLE
 
 
+class Payback3dSensor(LlamaMeterSensor):
+    """GPU payback (break-even) in days, based on the last 3 days.
+
+    Requires a meter.py exposing ``gpu_payback_days_3d``; the entity
+    stays unavailable until the server reports the metric.
+    """
+
+    _attr_name = "Rentabilité GPU (3 j)"
+    _attr_native_unit_of_measurement = "j"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 0
+    _attr_icon = "mdi:clock-fast"
+
+    def __init__(
+        self, coordinator: LlamaMeterCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(coordinator, entry, METRIC_PAYBACK_3D, "payback_3d")
+
+    def _is_unavailable_value(self, value: float) -> bool:
+        # -1 means "not yet profitable" -> report unavailable.
+        return value <= NOT_PROFITABLE
+
+
+class LlamaMeterCompactSensor(CoordinatorEntity, SensorEntity):
+    """Human-friendly display of a metric, with an adaptive unit.
+
+    The state is a formatted string (e.g. "12.5k", "1.5M"), meant for
+    dashboards; the exact value remains on the original sensor (and in
+    its history). No state class: the state is a display string.
+    """
+
+    _attr_should_poll = False
+
+    def __init__(
+        self,
+        coordinator: LlamaMeterCoordinator,
+        entry: ConfigEntry,
+        metric: str,
+        translation_key: str,
+        name: str,
+        icon: str,
+        unit: str | None = None,
+    ) -> None:
+        """Initialize the compact display sensor."""
+        super().__init__(coordinator)
+        self._metric = metric
+        self._attr_translation_key = translation_key
+        self._attr_name = name
+        self._attr_unique_id = f"{entry.entry_id}_{metric}_compact"
+        self._attr_icon = icon
+        if unit is not None:
+            self._attr_native_unit_of_measurement = unit
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, entry.entry_id)},
+            name="Llama Meter",
+            manufacturer="Llama Meter",
+            model="llama-tokmeter",
+        )
+
+    @property
+    def native_value(self) -> str | None:
+        """Return the formatted value, or None when unavailable."""
+        if self.coordinator.data is None:
+            return None
+        value = self.coordinator.data.get(self._metric)
+        if value is None or value < 0:
+            return None
+        return format_compact(value)
+
+
 class ServerStateSensor(LlamaMeterSensor):
     """Live llama.cpp server state (0 idle, 1 prompt, 2 generating)."""
 
@@ -298,9 +394,62 @@ async def async_setup_entry(
             OutputTokensSensor(coordinator, entry),
             Payback24hSensor(coordinator, entry),
             Payback7dSensor(coordinator, entry),
+            Payback3dSensor(coordinator, entry),
             ServerStateSensor(coordinator, entry),
             AvgTokens3dSensor(coordinator, entry),
             AvgMoney3dSensor(coordinator, entry),
             CacheHitRatioSensor(coordinator, entry),
+            # Compact display sensors (formatted string state, k/M/Md).
+            LlamaMeterCompactSensor(
+                coordinator,
+                entry,
+                METRIC_MONEY_SAVED,
+                "money_saved_compact",
+                "Argent économisé (LLM local) (formaté)",
+                "mdi:currency-eur",
+                "€",
+            ),
+            LlamaMeterCompactSensor(
+                coordinator,
+                entry,
+                METRIC_MONEY_SAVED_CHF,
+                "money_saved_chf_compact",
+                "Argent économisé (CHF) (formaté)",
+                "mdi:alpha-c-box",
+                "CHF",
+            ),
+            LlamaMeterCompactSensor(
+                coordinator,
+                entry,
+                METRIC_ALL_TOKENS,
+                "all_tokens_compact",
+                "Jetons LLM (total) (formaté)",
+                "mdi:counter",
+            ),
+            LlamaMeterCompactSensor(
+                coordinator,
+                entry,
+                METRIC_INPUT_TOKENS,
+                "input_tokens_compact",
+                "Jetons LLM (input) (formaté)",
+                "mdi:arrow-down-bold-circle",
+            ),
+            LlamaMeterCompactSensor(
+                coordinator,
+                entry,
+                METRIC_OUTPUT_TOKENS,
+                "output_tokens_compact",
+                "Jetons LLM (output) (formaté)",
+                "mdi:arrow-up-bold-circle",
+            ),
+            LlamaMeterCompactSensor(
+                coordinator,
+                entry,
+                METRIC_AVG_TOKENS_3D,
+                "avg_tokens_3d_compact",
+                "Jetons LLM / jour (3 j) (formaté)",
+                "mdi:chart-line",
+                "tok/j",
+            ),
         ]
     )

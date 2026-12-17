@@ -44,6 +44,9 @@
       "payback_7d": {
         "name": "Rentabilité GPU (7 j)"
       },
+      "payback_3d": {
+        "name": "Rentabilité GPU (3 j)"
+      },
       "server_state": {
         "name": "État du serveur LLM"
       },
@@ -55,6 +58,24 @@
       },
       "cache_hit_ratio": {
         "name": "Taux de cache (prompt)"
+      },
+      "money_saved_compact": {
+        "name": "Argent économisé (LLM local) (formaté)"
+      },
+      "money_saved_chf_compact": {
+        "name": "Argent économisé (CHF) (formaté)"
+      },
+      "all_tokens_compact": {
+        "name": "Jetons LLM (total) (formaté)"
+      },
+      "input_tokens_compact": {
+        "name": "Jetons LLM (input) (formaté)"
+      },
+      "output_tokens_compact": {
+        "name": "Jetons LLM (output) (formaté)"
+      },
+      "avg_tokens_3d_compact": {
+        "name": "Jetons LLM / jour (3 j) (formaté)"
       }
     },
     "binary_sensor": {

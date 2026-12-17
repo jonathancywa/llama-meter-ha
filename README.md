@@ -93,6 +93,7 @@ A single "**Llama Meter**" device (manufacturer "Llama Meter") groups:
 | Jetons LLM (output) | `llamacpp:output_tokens_permanent_total` | — | total_increasing | server v4 required |
 | Rentabilité GPU (24 h) | `llamacpp:gpu_payback_days_24h` | days | measurement | `-1` → unavailable |
 | Rentabilité GPU (7 j) | `llamacpp:gpu_payback_days_7d` | days | measurement | `-1` → unavailable |
+| Rentabilité GPU (3 j) | `llamacpp:gpu_payback_days_3d` | days | measurement | `-1` → unavailable ; meter.py devant exposer cette métrique (pas encore, au 2026-12-17) |
 | État du serveur LLM | `llamacpp:server_state` | — | measurement | 0 = idle, 1 = lecture prompt, 2 = génération ; `-1` → unavailable ; meter **v5** requis |
 | Jetons LLM / jour (3 j) | `llamacpp:avg_tokens_per_day_3d` | tok/j | measurement | `-1` → unavailable ; meter **v5** requis |
 | Argent économisé / jour (3 j) | `llamacpp:avg_money_eur_per_day_3d` | €/jour | measurement | `-1` → unavailable ; meter **v5** requis |
@@ -105,6 +106,24 @@ French in the table above (they are defined in
 
 A metric missing from the endpoint makes the entity **unavailable** (None),
 never an error.
+
+### Formatted display sensors (v1.2.0)
+
+Six sensors named "… (formatted)" show the same values in a human-friendly
+form with an adaptive unit: `850`, `1.2k`, `12.5k`, `1.5M`, `2.3Md`
+(k = thousand, M = million, Md = billion). Their state is a **string**:
+use them on dashboards, and keep the original sensors for automations and
+exact history (state class and long-term statistics remain on the
+originals).
+
+| Formatted sensor | Source sensor |
+|---|---|
+| Argent économisé (LLM local) (formaté) | Argent économisé (LLM local) |
+| Argent économisé (CHF) (formaté) | Argent économisé (CHF) |
+| Jetons LLM (total) (formaté) | Jetons LLM (total) |
+| Jetons LLM (input) (formaté) | Jetons LLM (input) |
+| Jetons LLM (output) (formaté) | Jetons LLM (output) |
+| Jetons LLM / jour (3 j) (formaté) | Jetons LLM / jour (3 j) |
 
 ## Migration from the old `rest:` sensors
 
