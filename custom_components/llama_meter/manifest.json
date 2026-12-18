@@ -1,7 +1,7 @@
 {
   "domain": "llama_meter",
   "name": "Llama Meter",
-  "codeowners": ["@user"],
+  "codeowners": ["@jonathanuser"],
   "config_flow": true,
   "integration_type": "service",
   "iot_class": "local_polling",

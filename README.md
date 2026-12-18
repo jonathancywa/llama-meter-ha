@@ -7,7 +7,7 @@ metrics server.
 ## Overview
 
 This integration periodically polls the metrics endpoint
-`http://localhost:9101/metrics` (OpenMetrics text format) and exposes the
+`http://<tokmeter-host>:9101/metrics` (OpenMetrics text format) and exposes the
 values in Home Assistant:
 
 - **Money saved (local LLM)**: the euros saved by using the local LLM
@@ -24,9 +24,9 @@ utilities only.
 
 ## Prerequisites
 
-- A **`meter.py` v4** server (llama-tokmeter) reachable on
-  **`localhost:9101`**, with the `/metrics` endpoint in OpenMetrics
-  format.
+- A **llama-tokmeter** server (`meter.py`, v4 or later) reachable at
+  **`<your-tokmeter-host>:9101`**, with the `/metrics` endpoint in
+  OpenMetrics format.
 - The `input_tokens_permanent_total`, `output_tokens_permanent_total`,
   `gpu_payback_days_24h` and `gpu_payback_days_7d` metrics only exist since
   **v4** on the server side. The integration also works with an earlier
@@ -46,7 +46,7 @@ utilities only.
 5. **Restart Home Assistant.**
 6. Go to **Settings → Devices & services → Add integration**, search for
    **Llama Meter** and fill in:
-   - Host: `localhost` (default)
+   - Host: the IP or hostname of your llama-tokmeter server
    - Port: `9101` (default)
    - Polling interval: `60` s (default)
 
@@ -66,14 +66,10 @@ utilities only.
 > Marketplace read. Existing custom repositories added in HACS migrate
 > automatically to the Marketplace on first start after the 2026.11 upgrade.
 
-> **Note (GitHub-only Marketplace / mirroring).** The Marketplace currently
+> **Note (Marketplace = GitHub only).** The built-in Marketplace (and HACS)
 > accepts **GitHub repositories only** (GitLab/Gitea/Forgejo support is a
-> known limitation tracked in Home Assistant Discussion #5404). The working
-> source is a self-hosted **Gitea** repository
-> (`http://gitea.local:3000/user/llama-meter-ha`), which is **automatically
-> mirrored to GitHub** via a Gitea push-mirror synced on every push. Use the
-> Gitea URL for development and manual installation; the GitHub URL above is
-> the Marketplace-compatible mirror.
+> known limitation tracked in Home Assistant Discussion #5404), so this
+> project is published on GitHub.
 
 ## Manual installation (fallback)
 
@@ -99,7 +95,7 @@ A single "**Llama Meter**" device (manufacturer "Llama Meter") groups:
 | Jetons LLM (output) | `llamacpp:output_tokens_permanent_total` | — | total_increasing | server v4 required |
 | Rentabilité GPU (24 h) | `llamacpp:gpu_payback_days_24h` | days | measurement | `-1` → unavailable |
 | Rentabilité GPU (7 j) | `llamacpp:gpu_payback_days_7d` | days | measurement | `-1` → unavailable |
-| Rentabilité GPU (3 j) | `llamacpp:gpu_payback_days_3d` | days | measurement | `-1` → unavailable ; meter.py devant exposer cette métrique (pas encore, au 2026-12-17) |
+| Rentabilité GPU (3 j) | `llamacpp:gpu_payback_days_3d` | days | measurement | `-1` → unavailable ; meter **v5.1** requis |
 | État du serveur LLM | `llamacpp:server_state` | — | enum | « Inactif » / « Lecture du prompt » / « Génération » / « Inconnu » ; `-1` → « Inconnu » (visible, pas unavailable) ; meter **v5** requis |
 | Jetons LLM / jour (3 j) | `llamacpp:avg_tokens_per_day_3d` | tok/j | measurement | `-1` → unavailable ; meter **v5** requis |
 | Argent économisé / jour (3 j) | `llamacpp:avg_money_eur_per_day_3d` | €/jour | measurement | `-1` → unavailable ; meter **v5** requis |
@@ -141,7 +137,7 @@ If you were already tracking the endpoint with `rest:` sensors in
 sensor:
   - platform: rest
     name: "Llama Meter"
-    resource: http://localhost:9101/metrics
+    resource: http://<your-tokmeter-host>:9101/metrics
     scan_interval: 60
     value_template: >-
       {% set ns = namespace(money=0) %}
@@ -161,7 +157,7 @@ configuration.
   update it to make them appear.
 - **Check the endpoint**:
   ```bash
-  curl http://localhost:9101/metrics | grep '^llamacpp:'
+  curl http://<your-tokmeter-host>:9101/metrics | grep '^llamacpp:'
   ```
 - **Logs**: Settings → Logs, or enable the `debug` level for the
   `custom_components.llama_meter` loader.
