@@ -8,6 +8,13 @@ on:
 permissions:
   contents: write
 
+# Sérialise les runs par tag : si le mirror pousse un tag deux fois (quirk
+# Gitea push-mirror), le 2e run attend le 1er et met à jour la release
+# existante au lieu d'en créer un doublon.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest
