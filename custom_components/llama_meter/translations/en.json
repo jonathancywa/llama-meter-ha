@@ -50,10 +50,10 @@
       "server_state": {
         "name": "LLM server state",
         "state": {
-          "idle": {"name": "Idle"},
-          "prompt": {"name": "Reading prompt"},
-          "generating": {"name": "Generating"},
-          "unknown": {"name": "Unknown"}
+          "idle": "Idle",
+          "prompt": "Reading prompt",
+          "generating": "Generating",
+          "unknown": "Unknown"
         }
       },
       "avg_tokens_3d": {
