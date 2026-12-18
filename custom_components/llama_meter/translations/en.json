@@ -51,7 +51,7 @@
         "name": "LLM server state",
         "state": {
           "idle": {"name": "Idle"},
-          "prompt": {"name": "Prompt reading"},
+          "prompt": {"name": "Reading prompt"},
           "generating": {"name": "Generating"},
           "unknown": {"name": "Unknown"}
         }
