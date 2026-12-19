@@ -361,6 +361,11 @@ class BackendSensor(LlamaMeterSensor):
     # meter value -> enum option (anything unexpected maps to "unknown").
     _BACKEND_BY_VALUE = {0.0: "unknown", 1.0: "llamacpp", 2.0: "maya"}
 
+    def __init__(
+        self, coordinator: LlamaMeterCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(coordinator, entry, METRIC_BACKEND, "backend")
+
     @property
     def native_value(self) -> str | None:
         """Return the backend option, or None when the metric is missing."""
