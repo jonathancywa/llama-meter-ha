@@ -18,6 +18,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import (
     DOMAIN,
     METRIC_ALL_TOKENS,
+    METRIC_BACKEND,
     METRIC_AVG_MONEY_3D,
     METRIC_AVG_TOKENS_3D,
     METRIC_CACHE_HIT_RATIO,
@@ -316,11 +317,17 @@ class ServerStateSensor(LlamaMeterSensor):
 
     _attr_name = "État du serveur LLM"
     _attr_device_class = SensorDeviceClass.ENUM
-    _attr_options = ["idle", "prompt", "generating", "unknown"]
+    # "queued" (meter v6, maya backend only): request waiting in queue.
+    _attr_options = ["idle", "prompt", "generating", "queued", "unknown"]
     _attr_icon = "mdi:server"
 
     # meter value -> enum option (anything unexpected maps to "unknown").
-    _STATE_BY_VALUE = {0.0: "idle", 1.0: "prompt", 2.0: "generating"}
+    _STATE_BY_VALUE = {
+        0.0: "idle",
+        1.0: "prompt",
+        2.0: "generating",
+        3.0: "queued",
+    }
 
     def __init__(
         self, coordinator: LlamaMeterCoordinator, entry: ConfigEntry
@@ -336,6 +343,33 @@ class ServerStateSensor(LlamaMeterSensor):
         if value is None:
             return None
         return self._STATE_BY_VALUE.get(value, "unknown")
+
+
+class BackendSensor(LlamaMeterSensor):
+    """Backend detected by llama-tokmeter v6 (llama.cpp or maya).
+
+    Meter value: 0 unknown, 1 llama.cpp, 2 maya. Kept visible as an
+    enum (no -1 -> unavailable conversion) like the server state, so a
+    meter that cannot detect the backend stays visible on dashboards.
+    """
+
+    _attr_translation_key = "backend"
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = ["unknown", "llamacpp", "maya"]
+    _attr_icon = "mdi:memory"
+
+    # meter value -> enum option (anything unexpected maps to "unknown").
+    _BACKEND_BY_VALUE = {0.0: "unknown", 1.0: "llamacpp", 2.0: "maya"}
+
+    @property
+    def native_value(self) -> str | None:
+        """Return the backend option, or None when the metric is missing."""
+        if self.coordinator.data is None:
+            return None
+        value = self.coordinator.data.get(METRIC_BACKEND)
+        if value is None:
+            return None
+        return self._BACKEND_BY_VALUE.get(value, "unknown")
 
 
 class AvgTokens3dSensor(LlamaMeterSensor):
@@ -413,6 +447,7 @@ async def async_setup_entry(
             Payback7dSensor(coordinator, entry),
             Payback3dSensor(coordinator, entry),
             ServerStateSensor(coordinator, entry),
+            BackendSensor(coordinator, entry),
             AvgTokens3dSensor(coordinator, entry),
             AvgMoney3dSensor(coordinator, entry),
             CacheHitRatioSensor(coordinator, entry),

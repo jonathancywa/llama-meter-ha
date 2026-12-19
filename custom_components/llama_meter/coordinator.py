@@ -1,9 +1,11 @@
 """Data update coordinator for the Llama Meter integration.
 
 Fetches the llama-tokmeter OpenMetrics (Prometheus text) endpoint and
-parses the ``llamacpp:`` sample lines into a dict of the known
-metrics. A metric that is absent (or unparsable) is reported as None,
-which translates into an "unavailable" entity in Home Assistant.
+parses the metric sample lines into a dict of the known metrics. Both
+prefixes are accepted: ``ai:`` (meter v6, multi-backend) and the legacy
+``llamacpp:`` (meter <= v5). A metric that is absent (or unparsable) is
+reported as None, which translates into an "unavailable" entity in
+Home Assistant.
 """
 
 from __future__ import annotations
@@ -41,11 +43,11 @@ from .const import (
 _LOGGER = logging.getLogger(__name__)
 
 # Matches an OpenMetrics sample line, e.g.:
-#   llamacpp:money_saved_eur_total 1.234
-#   llamacpp:tokmeter_up{job="x"} 1
+#   ai:money_saved_eur_total 1.234          (meter v6+)
+#   llamacpp:tokmeter_up{job="x"} 1         (legacy, meter <= v5)
 # Optional labels {...} and a trailing timestamp/exemplar are tolerated.
 METRIC_LINE_RE = re.compile(
-    r"^llamacpp:([A-Za-z0-9_]+)(?:\{[^}]*\})?[ \t]+(\S+)"
+    r"^(?:ai|llamacpp):([A-Za-z0-9_]+)(?:\{[^}]*\})?[ \t]+(\S+)"
 )
 
 # Value returned by the tokmeter when the GPU has not reached

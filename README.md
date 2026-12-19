@@ -87,20 +87,25 @@ A single "**Llama Meter**" device (manufacturer "Llama Meter") groups:
 
 | Entity | Metric | Unit | State class | Notes |
 |---|---|---|---|---|
-| Argent économisé (LLM local) | `llamacpp:money_saved_eur_total` | € | total_increasing | 3 decimal places |
+| Argent économisé (LLM local) | `ai:money_saved_eur_total` | € | total_increasing | 3 decimal places |
 | Argent économisé (CHF) | dérivé : euros économisés × taux EUR/CHF | CHF | total_increasing | 3 decimal places ; taux rafraîchi toutes les 12 h |
 | Taux EUR/CHF | API Frankfurter (BCE), repli open.er-api.com | — | measurement | 4 decimal places |
-| Jetons LLM (total) | `llamacpp:all_tokens_permanent_total` | — | total_increasing | |
-| Jetons LLM (input) | `llamacpp:input_tokens_permanent_total` | — | total_increasing | server v4 required |
-| Jetons LLM (output) | `llamacpp:output_tokens_permanent_total` | — | total_increasing | server v4 required |
-| Rentabilité GPU (24 h) | `llamacpp:gpu_payback_days_24h` | days | measurement | `-1` → unavailable |
-| Rentabilité GPU (7 j) | `llamacpp:gpu_payback_days_7d` | days | measurement | `-1` → unavailable |
-| Rentabilité GPU (3 j) | `llamacpp:gpu_payback_days_3d` | days | measurement | `-1` → unavailable ; meter **v5.1** requis |
-| État du serveur LLM | `llamacpp:server_state` | — | enum | « Inactif » / « Lecture du prompt » / « Génération » / « Inconnu » ; `-1` → « Inconnu » (visible, pas unavailable) ; meter **v5** requis |
-| Jetons LLM / jour (3 j) | `llamacpp:avg_tokens_per_day_3d` | tok/j | measurement | `-1` → unavailable ; meter **v5** requis |
-| Argent économisé / jour (3 j) | `llamacpp:avg_money_eur_per_day_3d` | €/jour | measurement | `-1` → unavailable ; meter **v5** requis |
-| Taux de cache (prompt) | `llamacpp:cache_hit_ratio` | ratio 0..1 | measurement | 0.967 = 96,7 % ; `-1` → unavailable ; meter **v5** requis |
-| Tokmeter en ligne (binary sensor) | `llamacpp:tokmeter_up` | — | connectivity | `on` if value = 1 |
+| Jetons LLM (total) | `ai:all_tokens_permanent_total` | — | total_increasing | |
+| Jetons LLM (input) | `ai:input_tokens_permanent_total` | — | total_increasing | server v4 required |
+| Jetons LLM (output) | `ai:output_tokens_permanent_total` | — | total_increasing | server v4 required |
+| Rentabilité GPU (24 h) | `ai:gpu_payback_days_24h` | days | measurement | `-1` → unavailable |
+| Rentabilité GPU (7 j) | `ai:gpu_payback_days_7d` | days | measurement | `-1` → unavailable |
+| Rentabilité GPU (3 j) | `ai:gpu_payback_days_3d` | days | measurement | `-1` → unavailable ; meter **v5.1** requis |
+| État du serveur LLM | `ai:server_state` | — | enum | « Inactif » / « Lecture du prompt » / « Génération » / « En file d'attente » (meter **v6**) / « Inconnu » ; `-1` → « Inconnu » (visible, pas unavailable) ; meter **v5** requis |
+| Backend LLM | `ai:backend` | — | enum | « llama.cpp » / « Maya » / « Inconnu » ; meter **v6** requis |
+| Jetons LLM / jour (3 j) | `ai:avg_tokens_per_day_3d` | tok/j | measurement | `-1` → unavailable ; meter **v5** requis |
+| Argent économisé / jour (3 j) | `ai:avg_money_eur_per_day_3d` | €/jour | measurement | `-1` → unavailable ; meter **v5** requis |
+| Taux de cache (prompt) | `ai:cache_hit_ratio` | ratio 0..1 | measurement | 0.967 = 96,7 % ; `-1` → unavailable ; meter **v5** requis |
+| Tokmeter en ligne (binary sensor) | `ai:tokmeter_up` | — | connectivity | `on` if value = 1 |
+
+Metrics use the neutral `ai:` prefix since llama-tokmeter **v6** (multi-backend
+llama.cpp + maya). The legacy `llamacpp:` prefix (meter ≤ v5) is still parsed,
+so older meters keep working.
 
 Entity display names come from the integration's translations and stay in
 French in the table above (they are defined in
@@ -157,7 +162,7 @@ configuration.
   update it to make them appear.
 - **Check the endpoint**:
   ```bash
-  curl http://<your-tokmeter-host>:9101/metrics | grep '^llamacpp:'
+  curl http://<your-tokmeter-host>:9101/metrics | grep '^ai:'
   ```
 - **Logs**: Settings → Logs, or enable the `debug` level for the
   `custom_components.llama_meter` loader.

@@ -26,7 +26,9 @@ FX_PROVIDERS: tuple[str, ...] = (
 )
 
 # Metric names as exposed by llama-tokmeter (OpenMetrics text format,
-# lines starting with "llamacpp:"). Only the known metrics are kept.
+# lines starting with "ai:" since meter v6; the legacy "llamacpp:"
+# prefix from meters <= v5 is still accepted by the parser). Only the
+# known metrics are kept.
 METRIC_MONEY_SAVED = "money_saved_eur_total"
 METRIC_ALL_TOKENS = "all_tokens_permanent_total"
 METRIC_INPUT_TOKENS = "input_tokens_permanent_total"
@@ -42,6 +44,10 @@ METRIC_AVG_TOKENS_3D = "avg_tokens_per_day_3d"
 METRIC_AVG_MONEY_3D = "avg_money_eur_per_day_3d"
 METRIC_CACHE_HIT_RATIO = "cache_hit_ratio"
 METRIC_TOKMETER_UP = "tokmeter_up"
+# Added for llama-tokmeter v6 (multi-backend llama.cpp + maya):
+# ai:backend reports the detected engine (0 unknown, 1 llama.cpp,
+# 2 maya). The meter also gained a "queued" server state (3) for maya.
+METRIC_BACKEND = "backend"
 
 # Derived metrics computed locally (not from the tokmeter endpoint).
 METRIC_EUR_CHF_RATE = "eur_chf_rate"
@@ -60,4 +66,5 @@ ALL_METRICS: tuple[str, ...] = (
     METRIC_AVG_MONEY_3D,
     METRIC_CACHE_HIT_RATIO,
     METRIC_TOKMETER_UP,
+    METRIC_BACKEND,
 )

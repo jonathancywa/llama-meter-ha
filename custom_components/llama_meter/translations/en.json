@@ -53,7 +53,16 @@
           "idle": "Idle",
           "prompt": "Reading prompt",
           "generating": "Generating",
+          "queued": "Queued",
           "unknown": "Unknown"
+        }
+      },
+      "backend": {
+        "name": "LLM backend",
+        "state": {
+          "unknown": "Unknown",
+          "llamacpp": "llama.cpp",
+          "maya": "Maya"
         }
       },
       "avg_tokens_3d": {
