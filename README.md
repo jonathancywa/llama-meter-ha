@@ -114,6 +114,39 @@ French in the table above (they are defined in
 A metric missing from the endpoint makes the entity **unavailable** (None),
 never an error.
 
+### Enum sensors — possible states
+
+Two sensors use an enumerated state instead of a number. Their raw metric
+value is mapped by the integration; anything unexpected falls back to
+`unknown`.
+
+**LLM server state** (`ai:server_state`) — the live activity of the LLM
+backend:
+
+| Raw value | Option | FR | EN | Backend | Meaning |
+|---|---|---|---|---|---|
+| `0` | `idle` | Inactif | Idle | llama.cpp + maya | No request being processed |
+| `1` | `prompt` | Lecture du prompt | Reading prompt | llama.cpp + maya | Reading/processing the prompt (prefill) |
+| `2` | `generating` | Génération | Generating | llama.cpp + maya | Generating tokens (decode) |
+| `3` | `queued` | En file d'attente | Queued | maya (v6) | Request waiting in queue |
+| `4` | `thinking` | Réflexion | Thinking | maya (v6.1) | Generating, reasoning/thinking phase |
+| `5` | `tool` | Appel d'outil | Tool call | maya (v6.1) | Generating, calling a tool |
+| `6` | `reload` | Rechargement | Reloading | maya (v6.1) | Reloading the context |
+| `-1` / other | `unknown` | Inconnu | Unknown | — | Backend unreachable or unrecognised value (stays visible, not unavailable) |
+
+States `3`–`6` require meter **v6/v6.1** (maya backend). On a llama.cpp
+backend only `0`/`1`/`2`/`unknown` occur.
+
+**LLM backend** (`ai:backend`) — which engine the meter detected:
+
+| Raw value | Option | FR | EN |
+|---|---|---|---|
+| `0` | `unknown` | Inconnu | Unknown |
+| `1` | `llamacpp` | llama.cpp | llama.cpp |
+| `2` | `maya` | Maya | Maya |
+
+Requires meter **v6**. On older meters the entity stays `unavailable`.
+
 ### Formatted display sensors (v1.2.0)
 
 Six sensors named "… (formatted)" show the same values in a human-friendly
