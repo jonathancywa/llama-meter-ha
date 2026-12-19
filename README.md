@@ -96,7 +96,7 @@ A single "**Llama Meter**" device (manufacturer "Llama Meter") groups:
 | Rentabilité GPU (24 h) | `ai:gpu_payback_days_24h` | days | measurement | `-1` → unavailable |
 | Rentabilité GPU (7 j) | `ai:gpu_payback_days_7d` | days | measurement | `-1` → unavailable |
 | Rentabilité GPU (3 j) | `ai:gpu_payback_days_3d` | days | measurement | `-1` → unavailable ; meter **v5.1** requis |
-| État du serveur LLM | `ai:server_state` | — | enum | « Inactif » / « Lecture du prompt » / « Génération » / « En file d'attente » (meter **v6**) / « Inconnu » ; `-1` → « Inconnu » (visible, pas unavailable) ; meter **v5** requis |
+| État du serveur LLM | `ai:server_state` | — | enum | « Inactif » / « Lecture du prompt » / « Génération » / « En file d'attente » (meter **v6**) / « Réflexion » / « Appel d'outil » / « Rechargement » (meter **v6.1**, maya) / « Inconnu » ; `-1` → « Inconnu » (visible, pas unavailable) ; meter **v5** requis |
 | Backend LLM | `ai:backend` | — | enum | « llama.cpp » / « Maya » / « Inconnu » ; meter **v6** requis |
 | Jetons LLM / jour (3 j) | `ai:avg_tokens_per_day_3d` | tok/j | measurement | `-1` → unavailable ; meter **v5** requis |
 | Argent économisé / jour (3 j) | `ai:avg_money_eur_per_day_3d` | €/jour | measurement | `-1` → unavailable ; meter **v5** requis |

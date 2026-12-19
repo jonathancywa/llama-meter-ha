@@ -318,7 +318,10 @@ class ServerStateSensor(LlamaMeterSensor):
     _attr_name = "État du serveur LLM"
     _attr_device_class = SensorDeviceClass.ENUM
     # "queued" (meter v6, maya backend only): request waiting in queue.
-    _attr_options = ["idle", "prompt", "generating", "queued", "unknown"]
+    # "thinking" / "tool" / "reload" (meter v6.1, maya backend only):
+    # refined generating states and context reload.
+    _attr_options = ["idle", "prompt", "generating", "queued", "thinking",
+                     "tool", "reload", "unknown"]
     _attr_icon = "mdi:server"
 
     # meter value -> enum option (anything unexpected maps to "unknown").
@@ -327,6 +330,9 @@ class ServerStateSensor(LlamaMeterSensor):
         1.0: "prompt",
         2.0: "generating",
         3.0: "queued",
+        4.0: "thinking",   # meter v6.1: maya generating, phase "thinking"
+        5.0: "tool",       # meter v6.1: maya generating, phase "tools"
+        6.0: "reload",     # meter v6.1: maya context reload
     }
 
     def __init__(

@@ -54,6 +54,9 @@
           "prompt": "Reading prompt",
           "generating": "Generating",
           "queued": "Queued",
+          "thinking": "Thinking",
+          "tool": "Tool call",
+          "reload": "Reloading",
           "unknown": "Unknown"
         }
       },

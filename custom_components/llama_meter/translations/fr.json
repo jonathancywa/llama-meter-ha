@@ -54,6 +54,9 @@
           "prompt": "Lecture du prompt",
           "generating": "Génération",
           "queued": "En file d'attente",
+          "thinking": "Réflexion",
+          "tool": "Appel d'outil",
+          "reload": "Rechargement",
           "unknown": "Inconnu"
         }
       },
