@@ -53,6 +53,8 @@ METRIC_BACKEND = "backend"
 # ai:backends_types = comma-separated list (e.g. "llamacpp,maya").
 METRIC_BACKENDS_COUNT = "backends_count"
 METRIC_BACKENDS_TYPES = "backends_types"
+# Added for llama-tokmeter v7.1: meter version (info metric, stored as string).
+METRIC_TOKMETER_VERSION = "tokmeter_version"
 
 # Derived metrics computed locally (not from the tokmeter endpoint).
 METRIC_EUR_CHF_RATE = "eur_chf_rate"
@@ -74,4 +76,5 @@ ALL_METRICS: tuple[str, ...] = (
     METRIC_BACKEND,
     METRIC_BACKENDS_COUNT,
     METRIC_BACKENDS_TYPES,
+    METRIC_TOKMETER_VERSION,
 )

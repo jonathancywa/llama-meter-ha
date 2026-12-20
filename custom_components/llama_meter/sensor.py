@@ -21,6 +21,7 @@ from .const import (
     METRIC_BACKEND,
     METRIC_BACKENDS_COUNT,
     METRIC_BACKENDS_TYPES,
+    METRIC_TOKMETER_VERSION,
     METRIC_AVG_MONEY_3D,
     METRIC_AVG_TOKENS_3D,
     METRIC_CACHE_HIT_RATIO,
@@ -427,6 +428,32 @@ class BackendsMonitoringSensor(LlamaMeterSensor):
         return f"{count_int} backend{'s' if count_int > 1 else ''} ({label_str})"
 
 
+class TokmeterVersionSensor(LlamaMeterSensor):
+    """llama-tokmeter version (info metric from meter v7.1+).
+
+    The meter exposes ai:tokmeter_version{version="X.Y.Z"} 1; this sensor
+    displays the version string. Unavailable on meters older than v7.1.
+    """
+
+    _attr_translation_key = "tokmeter_version"
+    _attr_icon = "mdi:tag-outline"
+
+    def __init__(
+        self, coordinator: LlamaMeterCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(coordinator, entry, METRIC_TOKMETER_VERSION, "tokmeter_version")
+
+    @property
+    def native_value(self) -> str | None:
+        """Return the meter version string, or None when not exposed."""
+        if self.coordinator.data is None:
+            return None
+        value = self.coordinator.data.get(METRIC_TOKMETER_VERSION)
+        if value is None:
+            return None
+        return str(value)
+
+
 class AvgTokens3dSensor(LlamaMeterSensor):
     """Average permanent tokens per day over the last 3 days."""
 
@@ -504,6 +531,7 @@ async def async_setup_entry(
             ServerStateSensor(coordinator, entry),
             BackendSensor(coordinator, entry),
             BackendsMonitoringSensor(coordinator, entry),
+            TokmeterVersionSensor(coordinator, entry),
             AvgTokens3dSensor(coordinator, entry),
             AvgMoney3dSensor(coordinator, entry),
             CacheHitRatioSensor(coordinator, entry),

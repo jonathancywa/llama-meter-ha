@@ -71,6 +71,9 @@
       "backends_monitoring": {
         "name": "Monitored backends"
       },
+      "tokmeter_version": {
+        "name": "Tokmeter version"
+      },
       "avg_tokens_3d": {
         "name": "LLM tokens / day (3 d)"
       },

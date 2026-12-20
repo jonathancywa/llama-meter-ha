@@ -71,6 +71,9 @@
       "backends_monitoring": {
         "name": "Backends surveillés"
       },
+      "tokmeter_version": {
+        "name": "Version du tokmeter"
+      },
       "avg_tokens_3d": {
         "name": "Jetons LLM / jour (3 j)"
       },

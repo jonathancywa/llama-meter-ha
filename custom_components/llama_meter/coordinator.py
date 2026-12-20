@@ -44,24 +44,29 @@ _LOGGER = logging.getLogger(__name__)
 
 # Matches an OpenMetrics sample line, e.g.:
 #   ai:money_saved_eur_total 1.234          (meter v6+)
+#   ai:tokmeter_version{version="7.1.0"} 1  (info metric with label)
 #   llamacpp:tokmeter_up{job="x"} 1         (legacy, meter <= v5)
 # Optional labels {...} and a trailing timestamp/exemplar are tolerated.
 METRIC_LINE_RE = re.compile(
-    r"^(?:ai|llamacpp):([A-Za-z0-9_]+)(?:\{[^}]*\})?[ \t]+(\S+)"
+    r"^(?:ai|llamacpp):([A-Za-z0-9_]+)(?:\{([^}]*)\})?[ \t]+(\S+)"
 )
+
+# Extracts a label value from the {...} block, e.g. version="7.1.0" -> 7.1.0
+LABEL_RE = re.compile(r'(\w+)="([^"]*)"')
 
 # Value returned by the tokmeter when the GPU has not reached
 # break-even yet ("pas encore rentable").
 NOT_PROFITABLE = -1.0
 
 
-def parse_metrics(text: str) -> dict[str, float | None]:
+def parse_metrics(text: str) -> dict[str, float | str | None]:
     """Parse OpenMetrics text and return the llama-tokmeter values.
 
     Every key of ALL_METRICS is always present; the value is None when
-    the metric is missing from the payload or cannot be parsed.
+    the metric is missing from the payload or cannot be parsed. The
+    tokmeter_version metric is stored as a string (the version label).
     """
-    data: dict[str, float | None] = {metric: None for metric in ALL_METRICS}
+    data: dict[str, float | str | None] = {metric: None for metric in ALL_METRICS}
 
     for line in text.splitlines():
         line = line.strip()
@@ -70,8 +75,16 @@ def parse_metrics(text: str) -> dict[str, float | None]:
         match = METRIC_LINE_RE.match(line)
         if match is None:
             continue
-        name, raw_value = match.group(1), match.group(2)
+        name = match.group(1)
+        labels_str = match.group(2) or ""
+        raw_value = match.group(3)
         if name not in data:
+            continue
+        # Info metric: ai:tokmeter_version{version="7.1.0"} 1 -> store the label.
+        if name == "tokmeter_version":
+            label_match = LABEL_RE.search(labels_str)
+            if label_match and label_match.group(1) == "version":
+                data[name] = label_match.group(2)
             continue
         try:
             data[name] = float(raw_value)
