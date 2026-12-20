@@ -19,6 +19,8 @@ from .const import (
     DOMAIN,
     METRIC_ALL_TOKENS,
     METRIC_BACKEND,
+    METRIC_BACKENDS_COUNT,
+    METRIC_BACKENDS_TYPES,
     METRIC_AVG_MONEY_3D,
     METRIC_AVG_TOKENS_3D,
     METRIC_CACHE_HIT_RATIO,
@@ -383,6 +385,48 @@ class BackendSensor(LlamaMeterSensor):
         return self._BACKEND_BY_VALUE.get(value, "unknown")
 
 
+class BackendsMonitoringSensor(LlamaMeterSensor):
+    """Backends monitored by llama-tokmeter v7 (multi-source).
+
+    Combines ai:backends_count (number) and ai:backends_types (comma-separated
+    string) into a single readable sensor: "2 backends (llama.cpp, Maya)".
+    Stays unavailable when the meter does not expose these metrics (v6 or older).
+    """
+
+    _attr_translation_key = "backends_monitoring"
+    _attr_icon = "mdi:server-network"
+
+    _TYPE_LABELS = {"llamacpp": "llama.cpp", "maya": "Maya"}
+
+    def __init__(
+        self, coordinator: LlamaMeterCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(coordinator, entry, METRIC_BACKENDS_COUNT, "backends_monitoring")
+
+    @property
+    def native_value(self) -> str | None:
+        """Return a human-readable summary of monitored backends."""
+        if self.coordinator.data is None:
+            return None
+        count = self.coordinator.data.get(METRIC_BACKENDS_COUNT)
+        types_raw = self.coordinator.data.get(METRIC_BACKENDS_TYPES)
+        if count is None or types_raw is None:
+            return None
+        try:
+            count_int = int(count)
+        except (ValueError, TypeError):
+            return None
+        if count_int <= 0:
+            return "Aucun backend détecté" if self.hass.config.language == "fr" else "No backend detected"
+        # Parse the comma-separated types.
+        types_list = [t.strip() for t in str(types_raw).split(",") if t.strip()]
+        labels = [self._TYPE_LABELS.get(t, t) for t in types_list]
+        label_str = ", ".join(labels)
+        if self.hass.config.language == "fr":
+            return f"{count_int} backend{'s' if count_int > 1 else ''} ({label_str})"
+        return f"{count_int} backend{'s' if count_int > 1 else ''} ({label_str})"
+
+
 class AvgTokens3dSensor(LlamaMeterSensor):
     """Average permanent tokens per day over the last 3 days."""
 
@@ -459,6 +503,7 @@ async def async_setup_entry(
             Payback3dSensor(coordinator, entry),
             ServerStateSensor(coordinator, entry),
             BackendSensor(coordinator, entry),
+            BackendsMonitoringSensor(coordinator, entry),
             AvgTokens3dSensor(coordinator, entry),
             AvgMoney3dSensor(coordinator, entry),
             CacheHitRatioSensor(coordinator, entry),

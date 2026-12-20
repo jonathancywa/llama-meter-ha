@@ -68,6 +68,9 @@
           "maya": "Maya"
         }
       },
+      "backends_monitoring": {
+        "name": "Backends surveillés"
+      },
       "avg_tokens_3d": {
         "name": "Jetons LLM / jour (3 j)"
       },

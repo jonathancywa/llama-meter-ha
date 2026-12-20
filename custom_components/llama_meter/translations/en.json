@@ -68,6 +68,9 @@
           "maya": "Maya"
         }
       },
+      "backends_monitoring": {
+        "name": "Monitored backends"
+      },
       "avg_tokens_3d": {
         "name": "LLM tokens / day (3 d)"
       },

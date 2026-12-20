@@ -48,6 +48,11 @@ METRIC_TOKMETER_UP = "tokmeter_up"
 # ai:backend reports the detected engine (0 unknown, 1 llama.cpp,
 # 2 maya). The meter also gained a "queued" server state (3) for maya.
 METRIC_BACKEND = "backend"
+# Added for llama-tokmeter v7 (multi-source monitoring):
+# ai:backends_count = number of distinct backends monitored.
+# ai:backends_types = comma-separated list (e.g. "llamacpp,maya").
+METRIC_BACKENDS_COUNT = "backends_count"
+METRIC_BACKENDS_TYPES = "backends_types"
 
 # Derived metrics computed locally (not from the tokmeter endpoint).
 METRIC_EUR_CHF_RATE = "eur_chf_rate"
@@ -67,4 +72,6 @@ ALL_METRICS: tuple[str, ...] = (
     METRIC_CACHE_HIT_RATIO,
     METRIC_TOKMETER_UP,
     METRIC_BACKEND,
+    METRIC_BACKENDS_COUNT,
+    METRIC_BACKENDS_TYPES,
 )
