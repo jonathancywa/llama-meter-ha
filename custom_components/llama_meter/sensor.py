@@ -363,6 +363,7 @@ class BackendSensor(LlamaMeterSensor):
     meter that cannot detect the backend stays visible on dashboards.
     """
 
+    _attr_name = "Backend LLM"
     _attr_translation_key = "backend"
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options = ["unknown", "llamacpp", "maya"]
@@ -395,6 +396,7 @@ class BackendsMonitoringSensor(LlamaMeterSensor):
     Stays unavailable when the meter does not expose these metrics (v6 or older).
     """
 
+    _attr_name = "Backends surveillés"
     _attr_translation_key = "backends_monitoring"
     _attr_icon = "mdi:server-network"
 
@@ -436,6 +438,7 @@ class TokmeterVersionSensor(LlamaMeterSensor):
     displays the version string. Unavailable on meters older than v7.1.
     """
 
+    _attr_name = "Version du tokmeter"
     _attr_translation_key = "tokmeter_version"
     _attr_icon = "mdi:tag-outline"
 
@@ -519,6 +522,7 @@ class CacheHitRatio24hSensor(LlamaMeterSensor):
     unavailable until the meter reports the metric.
     """
 
+    _attr_name = "Taux de cache (prompt, 24 h)"
     _attr_translation_key = "cache_hit_ratio_24h"
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_suggested_display_precision = 3
