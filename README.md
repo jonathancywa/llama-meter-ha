@@ -98,6 +98,8 @@ A single "**Llama Meter**" device (manufacturer "Llama Meter") groups:
 | Rentabilité GPU (3 j) | `ai:gpu_payback_days_3d` | days | measurement | `-1` → unavailable ; meter **v5.1** requis |
 | État du serveur LLM | `ai:server_state` | — | enum | « Inactif » / « Lecture du prompt » / « Génération » / « En file d'attente » (meter **v6**) / « Réflexion » / « Appel d'outil » / « Rechargement » (meter **v6.1**, maya) / « Inconnu » ; `-1` → « Inconnu » (visible, pas unavailable) ; meter **v5** requis |
 | Backend LLM | `ai:backend` | — | enum | « llama.cpp » / « Maya » / « Inconnu » ; meter **v6** requis |
+| Backends surveillés | `ai:backends_count` + `ai:backends_types` | — | (texte) | ex. « 1 backend (Maya) » ou « 2 backends (llama.cpp, Maya) » ; meter **v7** requis |
+| Version du tokmeter | `ai:tokmeter_version` | — | (texte) | ex. « 7.1.2 » ; meter **v7.1** requis |
 | Jetons LLM / jour (3 j) | `ai:avg_tokens_per_day_3d` | tok/j | measurement | `-1` → unavailable ; meter **v5** requis |
 | Argent économisé / jour (3 j) | `ai:avg_money_eur_per_day_3d` | €/jour | measurement | `-1` → unavailable ; meter **v5** requis |
 | Taux de cache (prompt) | `ai:cache_hit_ratio` | ratio 0..1 | measurement | 0.967 = 96,7 % ; `-1` → unavailable ; meter **v5** requis |
@@ -105,7 +107,10 @@ A single "**Llama Meter**" device (manufacturer "Llama Meter") groups:
 
 Metrics use the neutral `ai:` prefix since llama-tokmeter **v6** (multi-backend
 llama.cpp + maya). The legacy `llamacpp:` prefix (meter ≤ v5) is still parsed,
-so older meters keep working.
+so older meters keep working. Since meter **v7**, the tokmeter can monitor
+**multiple endpoints** (`LLAMA_METRICS_URLS`, comma-separated) and cumulates
+the totals across all sources; the « Backends surveillés » sensor then reports
+how many backends and which types are monitored.
 
 Entity display names come from the integration's translations and stay in
 French in the table above (they are defined in
