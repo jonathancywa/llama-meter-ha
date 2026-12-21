@@ -43,6 +43,9 @@ METRIC_SERVER_STATE = "server_state"
 METRIC_AVG_TOKENS_3D = "avg_tokens_per_day_3d"
 METRIC_AVG_MONEY_3D = "avg_money_eur_per_day_3d"
 METRIC_CACHE_HIT_RATIO = "cache_hit_ratio"
+# Added for llama-tokmeter v7.4 (2026-12-21): 24 h sliding-window cache
+# hit ratio (increase(cached[24h]) / increase(input[24h])).
+METRIC_CACHE_HIT_RATIO_24H = "cache_hit_ratio_24h"
 METRIC_TOKMETER_UP = "tokmeter_up"
 # Added for llama-tokmeter v6 (multi-backend llama.cpp + maya):
 # ai:backend reports the detected engine (0 unknown, 1 llama.cpp,
@@ -72,6 +75,7 @@ ALL_METRICS: tuple[str, ...] = (
     METRIC_AVG_TOKENS_3D,
     METRIC_AVG_MONEY_3D,
     METRIC_CACHE_HIT_RATIO,
+    METRIC_CACHE_HIT_RATIO_24H,
     METRIC_TOKMETER_UP,
     METRIC_BACKEND,
     METRIC_BACKENDS_COUNT,

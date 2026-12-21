@@ -83,6 +83,9 @@
       "cache_hit_ratio": {
         "name": "Prompt cache hit ratio"
       },
+      "cache_hit_ratio_24h": {
+        "name": "Prompt cache hit ratio (24 h)"
+      },
       "money_saved_compact": {
         "name": "Money saved (local LLM) (formatted)"
       },

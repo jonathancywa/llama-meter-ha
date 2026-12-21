@@ -25,6 +25,7 @@ from .const import (
     METRIC_AVG_MONEY_3D,
     METRIC_AVG_TOKENS_3D,
     METRIC_CACHE_HIT_RATIO,
+    METRIC_CACHE_HIT_RATIO_24H,
     METRIC_EUR_CHF_RATE,
     METRIC_INPUT_TOKENS,
     METRIC_MONEY_SAVED,
@@ -510,6 +511,31 @@ class CacheHitRatioSensor(LlamaMeterSensor):
         return value < 0
 
 
+class CacheHitRatio24hSensor(LlamaMeterSensor):
+    """Prompt cache hit ratio over the last 24 h (sliding window, 0..1).
+
+    Computed by llama-tokmeter v7.4+ from the Prometheus history
+    (increase(cached[24h]) / increase(input[24h])); the entity stays
+    unavailable until the meter reports the metric.
+    """
+
+    _attr_translation_key = "cache_hit_ratio_24h"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 3
+    _attr_icon = "mdi:memory"
+
+    def __init__(
+        self, coordinator: LlamaMeterCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(
+            coordinator, entry, METRIC_CACHE_HIT_RATIO_24H, "cache_hit_ratio_24h"
+        )
+
+    def _is_unavailable_value(self, value: float) -> bool:
+        # -1 means unknown (no input tokens in the window) -> unavailable.
+        return value < 0
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -535,6 +561,7 @@ async def async_setup_entry(
             AvgTokens3dSensor(coordinator, entry),
             AvgMoney3dSensor(coordinator, entry),
             CacheHitRatioSensor(coordinator, entry),
+            CacheHitRatio24hSensor(coordinator, entry),
             # Compact display sensors (formatted string state, k/M/Md).
             LlamaMeterCompactSensor(
                 coordinator,

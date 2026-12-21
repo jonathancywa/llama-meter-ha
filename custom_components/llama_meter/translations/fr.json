@@ -83,6 +83,9 @@
       "cache_hit_ratio": {
         "name": "Taux de cache (prompt)"
       },
+      "cache_hit_ratio_24h": {
+        "name": "Taux de cache (prompt, 24 h)"
+      },
       "money_saved_compact": {
         "name": "Argent économisé (LLM local) (formaté)"
       },
