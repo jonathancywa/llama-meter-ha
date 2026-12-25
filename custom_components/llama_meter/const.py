@@ -58,6 +58,12 @@ METRIC_BACKENDS_COUNT = "backends_count"
 METRIC_BACKENDS_TYPES = "backends_types"
 # Added for llama-tokmeter v7.1: meter version (info metric, stored as string).
 METRIC_TOKMETER_VERSION = "tokmeter_version"
+# Added for llama-tokmeter v7.5 (2026-12-25): caller attribution.
+# ai:caller_info{caller,detail,model} 1 — in-flight request (absent when idle).
+# ai:caller_recent_info{caller,detail,model,index} 1 — 10 most recent
+# completed requests (index 0 = most recent).
+METRIC_CALLER_INFO = "caller_info"
+METRIC_CALLER_RECENT_INFO = "caller_recent_info"
 
 # Derived metrics computed locally (not from the tokmeter endpoint).
 METRIC_EUR_CHF_RATE = "eur_chf_rate"
@@ -81,4 +87,6 @@ ALL_METRICS: tuple[str, ...] = (
     METRIC_BACKENDS_COUNT,
     METRIC_BACKENDS_TYPES,
     METRIC_TOKMETER_VERSION,
+    METRIC_CALLER_INFO,
+    METRIC_CALLER_RECENT_INFO,
 )

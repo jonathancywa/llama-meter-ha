@@ -86,6 +86,12 @@
       "cache_hit_ratio_24h": {
         "name": "Taux de cache (prompt, 24 h)"
       },
+      "current_caller": {
+        "name": "Appelant (requête en cours)"
+      },
+      "recent_callers": {
+        "name": "Derniers appelants"
+      },
       "money_saved_compact": {
         "name": "Argent économisé (LLM local) (formaté)"
       },

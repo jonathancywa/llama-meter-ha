@@ -21,6 +21,8 @@ from .const import (
     METRIC_BACKEND,
     METRIC_BACKENDS_COUNT,
     METRIC_BACKENDS_TYPES,
+    METRIC_CALLER_INFO,
+    METRIC_CALLER_RECENT_INFO,
     METRIC_TOKMETER_VERSION,
     METRIC_AVG_MONEY_3D,
     METRIC_AVG_TOKENS_3D,
@@ -540,6 +542,96 @@ class CacheHitRatio24hSensor(LlamaMeterSensor):
         return value < 0
 
 
+class CurrentCallerSensor(LlamaMeterSensor):
+    """Caller of the in-flight request (llama-tokmeter v7.5+).
+
+    The meter exposes ai:caller_info{caller,detail,model} 1 while a
+    request is active (the series is absent when the engine is idle), so
+    this sensor is "unknown" (None) when idle and shows the caller
+    category (e.g. openwebui-ui, opencode-cli, n8n-api, n8n:builder,
+    inconnu) otherwise. The detail (audit email / n8n thread) and the
+    model are exposed as state attributes.
+    """
+
+    _attr_name = "Appelant (requête en cours)"
+    _attr_translation_key = "current_caller"
+    _attr_icon = "mdi:account-clock"
+
+    def __init__(
+        self, coordinator: LlamaMeterCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(
+            coordinator, entry, METRIC_CALLER_INFO, "current_caller"
+        )
+
+    @property
+    def native_value(self) -> str | None:
+        """Return the caller of the in-flight request, or None when idle."""
+        if self.coordinator.data is None:
+            return None
+        value = self.coordinator.data.get(METRIC_CALLER_INFO)
+        if not isinstance(value, dict):
+            return None
+        caller = value.get("caller")
+        return caller or None
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        """Expose detail (audit user / n8n thread) and model."""
+        if self.coordinator.data is None:
+            return {}
+        value = self.coordinator.data.get(METRIC_CALLER_INFO)
+        if not isinstance(value, dict):
+            return {}
+        attrs: dict = {}
+        if value.get("detail"):
+            attrs["detail"] = value["detail"]
+        if value.get("model"):
+            attrs["model"] = value["model"]
+        return attrs
+
+
+class RecentCallersSensor(LlamaMeterSensor):
+    """Callers of the recent completed requests (llama-tokmeter v7.5+).
+
+    The state is the caller of the most recent request (index 0); the
+    full list (up to 10 entries, most recent first) is exposed as the
+    "recent" state attribute. Stays unavailable on meters older than
+    v7.5 or with attribution disabled (ATTRIB_ENABLED=false).
+    """
+
+    _attr_name = "Derniers appelants"
+    _attr_translation_key = "recent_callers"
+    _attr_icon = "mdi:history"
+
+    def __init__(
+        self, coordinator: LlamaMeterCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(
+            coordinator, entry, METRIC_CALLER_RECENT_INFO, "recent_callers"
+        )
+
+    @property
+    def native_value(self) -> str | None:
+        """Return the caller of the most recent completed request."""
+        if self.coordinator.data is None:
+            return None
+        recent = self.coordinator.data.get(METRIC_CALLER_RECENT_INFO)
+        if not recent:
+            return None
+        return recent[0].get("caller") or None
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        """Expose the full recent list (most recent first)."""
+        if self.coordinator.data is None:
+            return {}
+        recent = self.coordinator.data.get(METRIC_CALLER_RECENT_INFO)
+        if not recent:
+            return {}
+        return {"recent": recent[:10]}
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -566,6 +658,8 @@ async def async_setup_entry(
             AvgMoney3dSensor(coordinator, entry),
             CacheHitRatioSensor(coordinator, entry),
             CacheHitRatio24hSensor(coordinator, entry),
+            CurrentCallerSensor(coordinator, entry),
+            RecentCallersSensor(coordinator, entry),
             # Compact display sensors (formatted string state, k/M/Md).
             LlamaMeterCompactSensor(
                 coordinator,

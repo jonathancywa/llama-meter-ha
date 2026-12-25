@@ -86,6 +86,12 @@
       "cache_hit_ratio_24h": {
         "name": "Prompt cache hit ratio (24 h)"
       },
+      "current_caller": {
+        "name": "Current caller (in-flight request)"
+      },
+      "recent_callers": {
+        "name": "Recent callers"
+      },
       "money_saved_compact": {
         "name": "Money saved (local LLM) (formatted)"
       },

@@ -103,6 +103,9 @@ A single "**Llama Meter**" device (manufacturer "Llama Meter") groups:
 | Jetons LLM / jour (3 j) | `ai:avg_tokens_per_day_3d` | tok/j | measurement | `-1` → unavailable ; meter **v5** requis |
 | Argent économisé / jour (3 j) | `ai:avg_money_eur_per_day_3d` | €/jour | measurement | `-1` → unavailable ; meter **v5** requis |
 | Taux de cache (prompt) | `ai:cache_hit_ratio` | ratio 0..1 | measurement | 0.967 = 96,7 % ; `-1` → unavailable ; meter **v5** requis |
+| Taux de cache (prompt, 24 h) | `ai:cache_hit_ratio_24h` | ratio 0..1 | measurement | fenêtre glissante 24 h ; `-1` → unavailable ; meter **v7.4** requis |
+| Appelant (requête en cours) | `ai:caller_info` | — | (texte) | ex. « openwebui-ui », « opencode-cli », « n8n-api », « n8n:builder », « inconnu » ; inconnu quand le moteur est inactif ; attributs `detail` / `model` ; meter **v7.5** requis |
+| Derniers appelants | `ai:caller_recent_info` | — | (texte) | appelant de la requête terminée la plus récente ; attribut `recent` = liste des 10 dernières requêtes ; meter **v7.5** requis |
 | Tokmeter en ligne (binary sensor) | `ai:tokmeter_up` | — | connectivity | `on` if value = 1 |
 
 Metrics use the neutral `ai:` prefix since llama-tokmeter **v6** (multi-backend
@@ -110,7 +113,10 @@ llama.cpp + maya). The legacy `llamacpp:` prefix (meter ≤ v5) is still parsed,
 so older meters keep working. Since meter **v7**, the tokmeter can monitor
 **multiple endpoints** (`LLAMA_METRICS_URLS`, comma-separated) and cumulates
 the totals across all sources; the « Backends surveillés » sensor then reports
-how many backends and which types are monitored.
+how many backends and which types are monitored. Since meter **v7.5**, the
+tokmeter can also attribute each request to its **caller** (Open-WebUI audit
+log + n8n SQLite DB, read-only): the « Appelant (requête en cours) » and
+« Derniers appelants » sensors expose it (see below).
 
 Entity display names come from the integration's translations and stay in
 French in the table above (they are defined in
@@ -118,6 +124,27 @@ French in the table above (they are defined in
 
 A metric missing from the endpoint makes the entity **unavailable** (None),
 never an error.
+
+### Caller attribution sensors (v1.10.0, meter v7.5+)
+
+Two sensors expose **who** is calling the LLM:
+
+- **Appelant (requête en cours)** (`ai:caller_info`): the caller of the
+  in-flight request. The meter only exposes the series while a request is
+  active, so the sensor is **unknown** when the engine is idle (normal).
+  State attributes: `detail` (Open-WebUI audit user or n8n thread) and
+  `model`.
+- **Derniers appelants** (`ai:caller_recent_info`): the caller of the most
+  recent **completed** request. State attribute `recent`: list of up to 10
+  `{caller, detail, model}` entries, most recent first.
+
+Known caller values: `openwebui-ui` (browser), `opencode-cli`, `n8n-api`,
+`n8n:builder` / `n8n:agent` / `n8n:memory:reflector` / `n8n:memory:observer` /
+`n8n:workflow:<id>` (refined through the n8n DB), `inconnu` (no match).
+
+Requires **llama-tokmeter v7.5** with attribution enabled
+(`ATTRIB_ENABLED=true`, the default). On older meters — or with attribution
+disabled — both entities stay **unavailable**.
 
 ### Enum sensors — possible states
 
@@ -196,6 +223,10 @@ configuration.
   the tokmeter means "**not yet profitable**" (the payback has not been
   reached yet). The integration deliberately translates `-1` into an
   **unavailable** entity: this is normal, not a bug.
+- **Caller sensors unavailable**: the meter must be **v7.5+** with
+  attribution enabled (`ATTRIB_ENABLED=true`). Note that « Appelant
+  (requête en cours) » is *unknown* when the engine is idle — that is
+  normal (the metric series does not exist when idle).
 - **Input/output sensors missing**: your `meter.py` server is not yet on v4;
   update it to make them appear.
 - **Check the endpoint**:

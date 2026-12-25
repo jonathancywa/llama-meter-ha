@@ -6,6 +6,10 @@ prefixes are accepted: ``ai:`` (meter v6, multi-backend) and the legacy
 ``llamacpp:`` (meter <= v5). A metric that is absent (or unparsable) is
 reported as None, which translates into an "unavailable" entity in
 Home Assistant.
+
+Since meter v7.5 the payload also carries caller-attribution info
+metrics (``caller_info`` / ``caller_recent_info``), parsed into a dict /
+list instead of a float (see parse_metrics).
 """
 
 from __future__ import annotations
@@ -34,6 +38,8 @@ from .const import (
     DOMAIN,
     FX_PROVIDERS,
     FX_REFRESH_INTERVAL,
+    METRIC_CALLER_INFO,
+    METRIC_CALLER_RECENT_INFO,
     METRIC_EUR_CHF_RATE,
     METRIC_MONEY_SAVED,
     METRIC_MONEY_SAVED_CHF,
@@ -51,22 +57,60 @@ METRIC_LINE_RE = re.compile(
     r"^(?:ai|llamacpp):([A-Za-z0-9_]+)(?:\{([^}]*)\})?[ \t]+(\S+)"
 )
 
-# Extracts a label value from the {...} block, e.g. version="7.1.0" -> 7.1.0
-LABEL_RE = re.compile(r'(\w+)="([^"]*)"')
+# Extracts a label value from the {...} block, e.g. version="7.1.0" -> 7.1.0.
+# Escaped quotes/backslashes inside values are tolerated (Prometheus escapes
+# them as \" and \\).
+LABEL_RE = re.compile(r'(\w+)="((?:[^"\\]|\\.)*)"')
+
+
+def _unescape_label(value: str) -> str:
+    """Reverse the meter's label escaping, left to right.
+
+    Mirrors meter.py _prom_esc: \\" -> ", \\ -> \\, \n -> newline.
+    A single pass so a doubled backslash is not double-unescaped.
+    """
+    out: list[str] = []
+    i = 0
+    while i < len(value):
+        ch = value[i]
+        if ch == "\\" and i + 1 < len(value):
+            nxt = value[i + 1]
+            if nxt == '"':
+                out.append('"')
+            elif nxt == "\\":
+                out.append("\\")
+            elif nxt == "n":
+                out.append("\n")
+            else:
+                out.append(nxt)
+            i += 2
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
 
 # Value returned by the tokmeter when the GPU has not reached
 # break-even yet ("pas encore rentable").
 NOT_PROFITABLE = -1.0
 
 
-def parse_metrics(text: str) -> dict[str, float | str | None]:
+def parse_metrics(text: str) -> dict[str, Any]:
     """Parse OpenMetrics text and return the llama-tokmeter values.
 
     Every key of ALL_METRICS is always present; the value is None when
     the metric is missing from the payload or cannot be parsed. The
     tokmeter_version metric is stored as a string (the version label).
+
+    Since meter v7.5, caller attribution is stored as structured data
+    instead of floats:
+
+    - ``caller_info``: dict {caller, detail, model} for the in-flight
+      request, or None (the series is absent when the engine is idle);
+    - ``caller_recent_info``: list of dicts {caller, detail, model}
+      ordered by their ``index`` label (0 = most recent, up to 10).
     """
-    data: dict[str, float | str | None] = {metric: None for metric in ALL_METRICS}
+    data: dict[str, Any] = {metric: None for metric in ALL_METRICS}
+    recent_calls: list[tuple[int, dict[str, str]]] = []
 
     for line in text.splitlines():
         line = line.strip()
@@ -86,10 +130,45 @@ def parse_metrics(text: str) -> dict[str, float | str | None]:
             if label_match and label_match.group(1) == "version":
                 data[name] = label_match.group(2)
             continue
+        # v7.5 caller attribution (info metrics, value always 1).
+        if name == METRIC_CALLER_INFO:
+            labels = {
+                k: _unescape_label(v) for k, v in LABEL_RE.findall(labels_str)
+            }
+            caller = labels.get("caller")
+            if caller:
+                data[name] = {
+                    "caller": caller,
+                    "detail": labels.get("detail", ""),
+                    "model": labels.get("model", ""),
+                }
+            continue
+        if name == METRIC_CALLER_RECENT_INFO:
+            labels = {
+                k: _unescape_label(v) for k, v in LABEL_RE.findall(labels_str)
+            }
+            caller = labels.get("caller")
+            if not caller:
+                continue
+            try:
+                index = int(labels.get("index", "-1"))
+            except ValueError:
+                index = -1
+            recent_calls.append((index, {
+                "caller": caller,
+                "detail": labels.get("detail", ""),
+                "model": labels.get("model", ""),
+            }))
+            continue
         try:
             data[name] = float(raw_value)
         except ValueError:
             _LOGGER.debug("Valeur invalide pour %s: %r", name, raw_value)
+
+    # Order the recent callers by their index label (0 = most recent).
+    if recent_calls:
+        recent_calls.sort(key=lambda item: item[0])
+        data[METRIC_CALLER_RECENT_INFO] = [entry for _, entry in recent_calls]
 
     return data
 
