@@ -4,6 +4,14 @@ on:
   push:
     tags:
       - "v*"
+  # Manual re-run (idempotent): re-deploy the release of an existing tag
+  # without creating a new tag. Empty input = last tag of the branch.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "tag à (re)déployer, vide = dernier tag"
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -17,17 +25,35 @@ jobs:
         with:
           fetch-depth: 0  # full history + tags, needed for the changelog
 
+      - name: Resolve tag
+        id: resolve_tag
+        env:
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+          elif [[ "$REF_NAME" == v* ]]; then
+            TAG="$REF_NAME"
+          else
+            TAG=$(git describe --tags --abbrev=0)
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "resolved release tag: $TAG"
+
       - name: Zip the integration
+        env:
+          TAG: ${{ steps.resolve_tag.outputs.tag }}
         run: |
           cd custom_components
-          zip -r "../llama_meter-${{ github.ref_name }}.zip" llama_meter
+          zip -r "../llama_meter-$TAG.zip" llama_meter
 
       - name: Build release notes
         env:
           GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
           API: ${{ gitea.server_url }}/api/v1/repos/${{ gitea.repository }}
+          TAG: ${{ steps.resolve_tag.outputs.tag }}
         run: |
-          TAG="${{ github.ref_name }}"
           AUTH="Authorization: token $GITEA_TOKEN"
           {
             echo "## Changes"
@@ -72,15 +98,40 @@ jobs:
         env:
           GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
           API: ${{ gitea.server_url }}/api/v1/repos/${{ gitea.repository }}
+          TAG: ${{ steps.resolve_tag.outputs.tag }}
         run: |
-          TAG="${{ github.ref_name }}"
           AUTH="Authorization: token $GITEA_TOKEN"
           PRERELEASE=false
           if [[ "$TAG" == *-* ]]; then PRERELEASE=true; fi
           BODY_JSON=$(python3 -c 'import json; print(json.dumps(open("release_notes.md").read()))')
-          RESP=$(curl -sf -X POST -H "$AUTH" -H "Content-Type: application/json" "$API/releases" \
-            -d "{\"tag_name\":\"$TAG\",\"name\":\"$TAG\",\"body\":$BODY_JSON,\"prerelease\":$PRERELEASE}")
-          RID=$(printf '%s' "$RESP" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
-          echo "created Gitea release id $RID"
-          curl -sf -X POST -H "$AUTH" -F "attachment=@llama_meter-$TAG.zip" "$API/releases/$RID/assets" \
-            | python3 -c 'import json,sys; d=json.load(sys.stdin); print("asset uploaded:", d.get("name"))'
+          # Idempotent: a release may already exist for this tag (manual
+          # re-run, tag pushed twice, ...). Update it instead of failing on
+          # the create POST.
+          CODE=$(curl -s -o /tmp/rel.json -w "%{http_code}" -H "$AUTH" "$API/releases/tags/$TAG")
+          if [ "$CODE" = "200" ]; then
+            RID=$(python3 -c 'import json; print(json.load(open("/tmp/rel.json"))["id"])')
+            # tag_name is not modified here: only refresh name + body.
+            curl -sf -X PATCH -H "$AUTH" -H "Content-Type: application/json" "$API/releases/$RID" \
+              -d "{\"name\":\"$TAG\",\"body\":$BODY_JSON}" > /dev/null
+            # Replace the integration zip: delete the asset with the same
+            # name first (if any), then upload the fresh one.
+            ASSET_ID=$(curl -sf -H "$AUTH" "$API/releases/$RID/assets" \
+              | python3 -c 'import json,sys,os; want="llama_meter-%s.zip" % os.environ["TAG"]; ids=[str(a["id"]) for a in json.load(sys.stdin) if a.get("name")==want]; print(ids[0] if ids else "")')
+            if [ -n "$ASSET_ID" ]; then
+              curl -sf -X DELETE -H "$AUTH" "$API/releases/$RID/assets/$ASSET_ID" > /dev/null
+            fi
+            curl -sf -X POST -H "$AUTH" -F "attachment=@llama_meter-$TAG.zip" "$API/releases/$RID/assets" \
+              | python3 -c 'import json,sys; d=json.load(sys.stdin); print("asset uploaded:", d.get("name"))'
+            echo "updated existing release id $RID"
+          elif [ "$CODE" = "404" ]; then
+            RESP=$(curl -sf -X POST -H "$AUTH" -H "Content-Type: application/json" "$API/releases" \
+              -d "{\"tag_name\":\"$TAG\",\"name\":\"$TAG\",\"body\":$BODY_JSON,\"prerelease\":$PRERELEASE}")
+            RID=$(printf '%s' "$RESP" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+            echo "created Gitea release id $RID"
+            curl -sf -X POST -H "$AUTH" -F "attachment=@llama_meter-$TAG.zip" "$API/releases/$RID/assets" \
+              | python3 -c 'import json,sys; d=json.load(sys.stdin); print("asset uploaded:", d.get("name"))'
+          else
+            echo "ERREUR HTTP $CODE:"
+            cat /tmp/rel.json
+            exit 1
+          fi
