@@ -372,7 +372,9 @@ class BackendSensor(LlamaMeterSensor):
     _attr_icon = "mdi:memory"
 
     # meter value -> enum option (anything unexpected maps to "unknown").
-    _BACKEND_BY_VALUE = {0.0: "unknown", 1.0: "llamacpp", 2.0: "maya"}
+    # 3.0 = vllm (meter v7.7, xenitium backend).
+    _BACKEND_BY_VALUE = {0.0: "unknown", 1.0: "llamacpp", 2.0: "maya",
+                         3.0: "vllm"}
 
     def __init__(
         self, coordinator: LlamaMeterCoordinator, entry: ConfigEntry
@@ -402,7 +404,8 @@ class BackendsMonitoringSensor(LlamaMeterSensor):
     _attr_translation_key = "backends_monitoring"
     _attr_icon = "mdi:server-network"
 
-    _TYPE_LABELS = {"llamacpp": "llama.cpp", "maya": "Maya"}
+    _TYPE_LABELS = {"llamacpp": "llama.cpp", "maya": "Maya",
+                    "vllm": "vLLM (Xenitium)"}
 
     def __init__(
         self, coordinator: LlamaMeterCoordinator, entry: ConfigEntry

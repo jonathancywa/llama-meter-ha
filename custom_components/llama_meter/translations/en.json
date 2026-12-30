@@ -65,7 +65,8 @@
         "state": {
           "unknown": "Unknown",
           "llamacpp": "llama.cpp",
-          "maya": "Maya"
+          "maya": "Maya",
+          "vllm": "vLLM (Xenitium)"
         }
       },
       "backends_monitoring": {
