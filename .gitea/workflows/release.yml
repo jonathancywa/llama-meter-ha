@@ -137,7 +137,7 @@ jobs:
           fi
 
       # Réplication de la release (tag + notes + zip) vers le mirror GitHub,
-      # via l'API REST avec un token fine-grained (secret GITHUB_PUSH_TOKEN,
+      # via l'API REST avec un token fine-grained (secret MIRROR_PUSH_TOKEN,
       # scope Contents sur jonathancywa/llama-meter-ha). Idempotent : si la
       # release existe déjà côté GitHub (run précédent, double poussée du tag),
       # elle est mise à jour (PATCH) et l'asset est remplacé. Le push-mirror
@@ -146,16 +146,16 @@ jobs:
       # le step s'ignore (la release Gitea reste la source de vérité).
       - name: Push release to GitHub mirror
         env:
-          GITHUB_PUSH_TOKEN: ${{ secrets.GITHUB_PUSH_TOKEN }}
+          MIRROR_PUSH_TOKEN: ${{ secrets.MIRROR_PUSH_TOKEN }}
           TAG: ${{ steps.resolve_tag.outputs.tag }}
           GH_REPO: jonathancywa/llama-meter-ha
         run: |
-          if [ -z "$GITHUB_PUSH_TOKEN" ]; then
-            echo "secret GITHUB_PUSH_TOKEN absent — push GitHub ignoré (release Gitea seule)."
+          if [ -z "$MIRROR_PUSH_TOKEN" ]; then
+            echo "secret MIRROR_PUSH_TOKEN absent — push GitHub ignoré (release Gitea seule)."
             exit 0
           fi
           GH_API="https://api.github.com/repos/${GH_REPO}"
-          GH_AUTH="Authorization: Bearer ${GITHUB_PUSH_TOKEN}"
+          GH_AUTH="Authorization: Bearer ${MIRROR_PUSH_TOKEN}"
           PRERELEASE=false
           if [[ "$TAG" == *-* ]]; then PRERELEASE=true; fi
           BODY_JSON=$(python3 -c 'import json; print(json.dumps({"tag_name": "'"$TAG"'", "name": "'"$TAG"'", "body": open("release_notes.md").read(), "prerelease": '"$PRERELEASE"'}))')
