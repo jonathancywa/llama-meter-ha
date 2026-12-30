@@ -135,3 +135,54 @@ jobs:
             cat /tmp/rel.json
             exit 1
           fi
+
+      # Réplication de la release (tag + notes + zip) vers le mirror GitHub,
+      # via l'API REST avec un token fine-grained (secret GITHUB_PUSH_TOKEN,
+      # scope Contents sur jonathancywa/llama-meter-ha). Idempotent : si la
+      # release existe déjà côté GitHub (run précédent, double poussée du tag),
+      # elle est mise à jour (PATCH) et l'asset est remplacé. Le push-mirror
+      # Git continue de répliquer commits + tags ; ce step couvre les
+      # releases + assets, que le mirror Git ne réplique pas. Sans le secret,
+      # le step s'ignore (la release Gitea reste la source de vérité).
+      - name: Push release to GitHub mirror
+        env:
+          GITHUB_PUSH_TOKEN: ${{ secrets.GITHUB_PUSH_TOKEN }}
+          TAG: ${{ steps.resolve_tag.outputs.tag }}
+          GH_REPO: jonathancywa/llama-meter-ha
+        run: |
+          if [ -z "$GITHUB_PUSH_TOKEN" ]; then
+            echo "secret GITHUB_PUSH_TOKEN absent — push GitHub ignoré (release Gitea seule)."
+            exit 0
+          fi
+          GH_API="https://api.github.com/repos/${GH_REPO}"
+          GH_AUTH="Authorization: Bearer ${GITHUB_PUSH_TOKEN}"
+          PRERELEASE=false
+          if [[ "$TAG" == *-* ]]; then PRERELEASE=true; fi
+          BODY_JSON=$(python3 -c 'import json; print(json.dumps({"tag_name": "'"$TAG"'", "name": "'"$TAG"'", "body": open("release_notes.md").read(), "prerelease": '"$PRERELEASE"'}))')
+          CODE=$(curl -s -o /tmp/gh_rel.json -w "%{http_code}" -H "$GH_AUTH" "$GH_API/releases/tags/$TAG")
+          if [ "$CODE" = "200" ]; then
+            RID=$(python3 -c 'import json; print(json.load(open("/tmp/gh_rel.json"))["id"])')
+            curl -sf -X PATCH -H "$GH_AUTH" -H "Content-Type: application/json" "$GH_API/releases/$RID" \
+              -d "$BODY_JSON" > /dev/null
+            echo "GitHub release id $RID mise à jour"
+          elif [ "$CODE" = "404" ]; then
+            RESP=$(curl -sf -X POST -H "$GH_AUTH" -H "Content-Type: application/json" "$GH_API/releases" \
+              -d "$BODY_JSON")
+            RID=$(printf '%s' "$RESP" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+            echo "GitHub release id $RID créée"
+          else
+            echo "ERREUR HTTP $CODE:"
+            cat /tmp/gh_rel.json
+            exit 1
+          fi
+          # Remplace l'asset du zip (suppression de l'ancien, upload du frais).
+          ASSET_ID=$(curl -sf -H "$GH_AUTH" "$GH_API/releases/$RID/assets" \
+            | python3 -c 'import json,sys,os; want="llama_meter-%s.zip" % os.environ["TAG"]; ids=[str(a["id"]) for a in json.load(sys.stdin) if a.get("name")==want]; print(ids[0] if ids else "")')
+          if [ -n "$ASSET_ID" ]; then
+            curl -sf -X DELETE -H "$GH_AUTH" "$GH_API/releases/$RID/assets/$ASSET_ID" > /dev/null
+          fi
+          curl -sf -X POST -H "$GH_AUTH" -H "Content-Type: application/zip" \
+            -H "Content-Length: $(stat -c%s "llama_meter-$TAG.zip")" \
+            --data-binary @"llama_meter-$TAG.zip" \
+            "https://uploads.github.com/repos/${GH_REPO}/releases/$RID/assets?name=llama_meter-$TAG.zip" \
+            | python3 -c 'import json,sys; d=json.load(sys.stdin); print("asset GitHub:", d.get("name", d))'
