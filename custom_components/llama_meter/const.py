@@ -46,6 +46,11 @@ METRIC_CACHE_HIT_RATIO = "cache_hit_ratio"
 # Added for llama-tokmeter v7.4 (2026-12-21): 24 h sliding-window cache
 # hit ratio (increase(cached[24h]) / increase(input[24h])).
 METRIC_CACHE_HIT_RATIO_24H = "cache_hit_ratio_24h"
+# Added for llama-tokmeter v7.8 (2026-12-31): instant decode/prompt
+# throughput (tokens/s), smoothed over 3 polls; 0 when the matching state
+# is not active (meter v7.8+).
+METRIC_DECODE_SPEED = "decode_tokens_per_second"
+METRIC_PROMPT_SPEED = "prompt_tokens_per_second"
 METRIC_TOKMETER_UP = "tokmeter_up"
 # Added for llama-tokmeter v6 (multi-backend llama.cpp + maya):
 # ai:backend reports the detected engine (0 unknown, 1 llama.cpp,

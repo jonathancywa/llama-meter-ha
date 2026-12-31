@@ -28,6 +28,8 @@ from .const import (
     METRIC_AVG_TOKENS_3D,
     METRIC_CACHE_HIT_RATIO,
     METRIC_CACHE_HIT_RATIO_24H,
+    METRIC_DECODE_SPEED,
+    METRIC_PROMPT_SPEED,
     METRIC_EUR_CHF_RATE,
     METRIC_INPUT_TOKENS,
     METRIC_MONEY_SAVED,
@@ -368,13 +370,13 @@ class BackendSensor(LlamaMeterSensor):
     _attr_name = "Backend LLM"
     _attr_translation_key = "backend"
     _attr_device_class = SensorDeviceClass.ENUM
-    _attr_options = ["unknown", "llamacpp", "maya"]
+    _attr_options = ["unknown", "llamacpp", "maya", "vllm", "xenitium"]
     _attr_icon = "mdi:memory"
 
     # meter value -> enum option (anything unexpected maps to "unknown").
-    # 3.0 = vllm (meter v7.7, xenitium backend).
+    # 3.0 = vllm (meter v7.7, vanilla vLLM), 4.0 = xenitium (meter v7.8).
     _BACKEND_BY_VALUE = {0.0: "unknown", 1.0: "llamacpp", 2.0: "maya",
-                         3.0: "vllm"}
+                         3.0: "vllm", 4.0: "xenitium"}
 
     def __init__(
         self, coordinator: LlamaMeterCoordinator, entry: ConfigEntry
@@ -405,7 +407,7 @@ class BackendsMonitoringSensor(LlamaMeterSensor):
     _attr_icon = "mdi:server-network"
 
     _TYPE_LABELS = {"llamacpp": "llama.cpp", "maya": "Maya",
-                    "vllm": "vLLM (Xenitium)"}
+                    "vllm": "vLLM", "xenitium": "Xenitium"}
 
     def __init__(
         self, coordinator: LlamaMeterCoordinator, entry: ConfigEntry
@@ -545,6 +547,46 @@ class CacheHitRatio24hSensor(LlamaMeterSensor):
         return value < 0
 
 
+class DecodeSpeedSensor(LlamaMeterSensor):
+    """Instant decode throughput (output tokens/s, llama-tokmeter v7.8+).
+
+    Smoothed over 3 polls by the meter; 0 when the engine is not
+    generating. Stays unavailable on meters older than v7.8.
+    """
+
+    _attr_name = "Débit de décode"
+    _attr_translation_key = "decode_speed"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 1
+    _attr_unit_of_measurement = "tok/s"
+    _attr_icon = "mdi:speed"
+
+    def __init__(
+        self, coordinator: LlamaMeterCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(coordinator, entry, METRIC_DECODE_SPEED, "decode_speed")
+
+
+class PromptSpeedSensor(LlamaMeterSensor):
+    """Instant prompt-read throughput (prompt tokens/s, llama-tokmeter v7.8+).
+
+    Smoothed over 3 polls by the meter; 0 when the engine is not reading
+    the prompt. Stays unavailable on meters older than v7.8.
+    """
+
+    _attr_name = "Débit de lecture prompt"
+    _attr_translation_key = "prompt_speed"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 1
+    _attr_unit_of_measurement = "tok/s"
+    _attr_icon = "mdi:file-speed"
+
+    def __init__(
+        self, coordinator: LlamaMeterCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(coordinator, entry, METRIC_PROMPT_SPEED, "prompt_speed")
+
+
 class CurrentCallerSensor(LlamaMeterSensor):
     """Caller of the in-flight request (llama-tokmeter v7.5+).
 
@@ -661,6 +703,8 @@ async def async_setup_entry(
             AvgMoney3dSensor(coordinator, entry),
             CacheHitRatioSensor(coordinator, entry),
             CacheHitRatio24hSensor(coordinator, entry),
+            DecodeSpeedSensor(coordinator, entry),
+            PromptSpeedSensor(coordinator, entry),
             CurrentCallerSensor(coordinator, entry),
             RecentCallersSensor(coordinator, entry),
             # Compact display sensors (formatted string state, k/M/Md).

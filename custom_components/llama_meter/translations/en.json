@@ -66,7 +66,8 @@
           "unknown": "Unknown",
           "llamacpp": "llama.cpp",
           "maya": "Maya",
-          "vllm": "vLLM (Xenitium)"
+          "vllm": "vLLM",
+          "xenitium": "Xenitium"
         }
       },
       "backends_monitoring": {
@@ -110,6 +111,14 @@
       },
       "avg_tokens_3d_compact": {
         "name": "LLM tokens / day (3 d) (formatted)"
+      },
+      "decode_speed": {
+        "name": "Decode throughput",
+        "state": {}
+      },
+      "prompt_speed": {
+        "name": "Prompt read throughput",
+        "state": {}
       }
     },
     "binary_sensor": {
