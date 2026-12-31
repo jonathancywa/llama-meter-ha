@@ -67,7 +67,8 @@
           "llamacpp": "llama.cpp",
           "maya": "Maya",
           "vllm": "vLLM",
-          "xenitium": "Xenitium"
+          "xenitium": "Xenitium",
+          "strata": "Strata"
         }
       },
       "backends_monitoring": {
