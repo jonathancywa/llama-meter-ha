@@ -51,6 +51,9 @@ METRIC_CACHE_HIT_RATIO_24H = "cache_hit_ratio_24h"
 # is not active (meter v7.8+).
 METRIC_DECODE_SPEED = "decode_tokens_per_second"
 METRIC_PROMPT_SPEED = "prompt_tokens_per_second"
+# v1.13.0-pre4 fix: these two were defined but never listed in
+# ALL_METRICS below, so the coordinator never parsed them and the
+# sensors stayed unavailable ("inconnu") even on meter v7.8+.
 METRIC_TOKMETER_UP = "tokmeter_up"
 # Added for llama-tokmeter v6 (multi-backend llama.cpp + maya):
 # ai:backend reports the detected engine (0 unknown, 1 llama.cpp,
@@ -87,6 +90,8 @@ ALL_METRICS: tuple[str, ...] = (
     METRIC_AVG_MONEY_3D,
     METRIC_CACHE_HIT_RATIO,
     METRIC_CACHE_HIT_RATIO_24H,
+    METRIC_DECODE_SPEED,
+    METRIC_PROMPT_SPEED,
     METRIC_TOKMETER_UP,
     METRIC_BACKEND,
     METRIC_BACKENDS_COUNT,
